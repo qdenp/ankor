@@ -59,8 +59,7 @@ test.describe('Athlete Permission Tests', () => {
     await planPage.goToInvited();
     await expect(planPage.invitedTab, 'Invited tab should be visible').toBeVisible();
 
-    // Prebuilt tab — visible for athlete: добавлена намеренно (подтверждено 2026-11-12);
-    // ручной кейс 72625 «Athlete does not see Prebuilt Plans tab» устарел
+    // Prebuilt tab — visible for athlete: добавлена намеренно (подтверждено 2026-11-12, кейс 72625 — 13-plans)
     await expect(planPage.prebuiltTab, 'Prebuilt tab should be visible for athlete').toBeVisible();
 
     // Org Plans tab — NOT visible (TC-72622)
