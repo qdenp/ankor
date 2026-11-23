@@ -40,11 +40,6 @@ export class PlanPage extends BasePage {
   readonly drillSaveButton: Locator;
   readonly drillEditSaveButton: Locator;
 
-  // Plan card actions (My Plans list)
-  readonly planCardViewButton: Locator;
-  readonly planCardDuplicateButton: Locator;
-  readonly planCardEditLink: Locator;
-
   // Plan detail actions (after View)
   readonly inviteUsersButton: Locator;
   readonly inviteDialogHeading: Locator;
@@ -64,6 +59,7 @@ export class PlanPage extends BasePage {
 
   // Dialog elements
   readonly newPlanHeading: Locator;
+  readonly editPlanHeading: Locator;
   readonly addDrillsHeading: Locator;
   readonly segmentsHeading: Locator;
 
@@ -93,11 +89,6 @@ export class PlanPage extends BasePage {
     this.editDrillOption = page.getByRole('menuitem', { name: 'Edit' }).first();
     this.removeDrillOption = page.getByRole('menuitem', { name: 'Remove' }).first();
 
-    // Plan card actions (visible in My Plans list)
-    this.planCardViewButton = page.getByRole('button', { name: 'View' }).first();
-    this.planCardDuplicateButton = page.getByRole('button', { name: 'Duplicate' }).first();
-    this.planCardEditLink = page.getByRole('link', { name: 'Edit' }).first();
-
     // Plan detail actions (after clicking View)
     this.inviteUsersButton = page.getByRole('button', { name: 'Invite users' }).first();
     this.inviteDialogHeading = page.getByRole('heading', { name: /Invite/i });
@@ -121,6 +112,7 @@ export class PlanPage extends BasePage {
 
     // Dialog elements
     this.newPlanHeading = page.getByRole('heading', { name: /New Plan/i });
+    this.editPlanHeading = page.getByRole('heading', { name: 'Edit Plan' });
     this.addDrillsHeading = page.getByRole('heading', { name: 'Add drills', level: 2 });
     this.addDrillConfirmButton = page.getByRole('button', { name: 'Add' }).first();
     this.doneButton = page.getByRole('button', { name: 'Done' }).first();
@@ -154,6 +146,9 @@ export class PlanPage extends BasePage {
     // После сохранения — возврат к списку планов, он грузится заново
     await this.waitForLoading();
   }
+
+  // Вкладки переключаются без перезагрузки: данные уже есть, спиннер обычно не появляется (замер 2026-11-23).
+  // Свежий список — только после возврата из View/Edit/сохранения: там он грузится заново со спиннером
 
   /** Переключение на вкладку My Plans */
   async goToMyPlans(): Promise<void> {
@@ -238,7 +233,7 @@ export class PlanPage extends BasePage {
     await expect(this.inviteDialog).toBeHidden({ timeout: TIMEOUTS.long });
   }
 
-  /** Edit на карточке конкретного плана — ссылка или кнопка (planCardEditLink — первая Edit на всей странице) */
+  /** Edit на карточке конкретного плана — ссылка или кнопка (кнопки карточек ищутся только внутри карточки по имени плана) */
   getPlanCardEditLink(name: string): Locator {
     const card = this.getPlanCard(name);
     return card.getByRole('link', { name: 'Edit' }).or(card.getByRole('button', { name: 'Edit' }));
@@ -257,16 +252,57 @@ export class PlanPage extends BasePage {
     await this.waitForLoading();
   }
 
-  /** Кликнуть Duplicate на карточке плана */
-  async duplicatePlanFromCard(name: string): Promise<void> {
-    const card = this.getPlanCard(name);
-    await card.getByRole('button', { name: 'Duplicate' }).click();
+  /** Duplicate на карточке конкретного плана */
+  getPlanCardDuplicateButton(name: string): Locator {
+    return this.getCardDuplicateButton(this.getPlanCard(name));
   }
 
-  /** Получить карточку плана по имени — robust selection by role */
+  /** Duplicate на уже найденной карточке (например, getPlanCardByPath) */
+  getCardDuplicateButton(card: Locator): Locator {
+    return card.getByRole('button', { name: 'Duplicate' });
+  }
+
+  /**
+   * Duplicate на карточке: копия «<имя> (copy)» сохраняется сразу, приложение открывает её Edit.
+   * Возвращает путь копии `/practice-plans/<id>`: копии разных прогонов называются одинаково, различает их только id
+   */
+  async duplicatePlanFromCard(name: string): Promise<string> {
+    await this.getPlanCardDuplicateButton(name).click();
+    await expect(this.page).toHaveURL(/\/practice-plans\/[^/]+\/edit$/, { timeout: TIMEOUTS.long });
+    await expect(this.editPlanHeading).toBeVisible();
+    await this.waitForLoading();
+    return new URL(this.page.url()).pathname.replace(/\/edit$/, '');
+  }
+
+  /**
+   * Карточка плана по пути `/practice-plans/<id>` (ссылка View). CSS: у всех ссылок View одно доступное имя,
+   * а по имени плана не отличить одноимённые копии
+   */
+  getPlanCardByPath(planPath: string): Locator {
+    return this.page.getByRole('article').filter({ has: this.page.locator(`a[href="${planPath}"]`) });
+  }
+
+  /** Открыть форму нового плана напрямую по адресу (проверка прав: без кнопки New Plan) */
+  async gotoNewPlanByUrl(): Promise<void> {
+    await this.page.goto('/practice-plans/new');
+    await this.waitForLoading();
+  }
+
+  /** Открыть /practice-plans/<id>/edit напрямую: id берётся из ссылки View на карточке */
+  async gotoPlanEditByUrl(name: string): Promise<void> {
+    const viewLink = this.getPlanCard(name).getByRole('link', { name: 'View' });
+    await expect(viewLink, `View link of "${name}" should lead to the plan`).toHaveAttribute('href', /^\/practice-plans\/[^/]+$/);
+    const href = await viewLink.getAttribute('href');
+    await this.page.goto(`${href}/edit`);
+    await this.waitForLoading();
+  }
+
+  /**
+   * Карточка плана по точному имени (AGENTS §4): без exact «X» совпадало бы и с «X (copy)».
+   * first(): одноимённые планы бывают (копии Prebuilt-плана от разных прогонов)
+   */
   getPlanCard(name: string): Locator {
-    // Use getByRole for stable selection by accessible name
-    return this.page.getByRole('article', { name }).first();
+    return this.page.getByRole('article', { name, exact: true }).first();
   }
 
   /** Добавить первый drill к плану (открыть диалог, добавить первый доступный, закрыть) */
