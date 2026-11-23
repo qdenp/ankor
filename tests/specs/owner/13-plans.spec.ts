@@ -2,6 +2,10 @@ import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { PlanPage } from '../../pages/plan-page';
 import { TIMEOUTS } from '../../config';
+import { recallEntity, rememberEntity } from '../../helpers/test-data-store';
+
+/** План создаёт только 72600 (планы не удаляются); 72613 открывает Edit этого же плана */
+const CREATE_PLAN_TEST = 'should create plan and see in My Plans';
 
 /**
  * 13 — Practice Plans (пункт меню Practice Plans).
@@ -15,7 +19,7 @@ test.describe('Owner Plan Tests', () => {
   });
 
   // 72600: Create Plan as Administrator / Owner
-  test('should create plan and see in My Plans', async ({ page }) => {
+  test(CREATE_PLAN_TEST, async ({ page }) => {
     await allure.allureId('72600');
     const planPage = new PlanPage(page);
 
@@ -36,6 +40,7 @@ test.describe('Owner Plan Tests', () => {
     await planPage.search(planName);
     await expect(planPage.searchInput).toHaveValue(planName);
     await expect(planPage.getPlanCard(planName)).toBeVisible({ timeout: TIMEOUTS.long });
+    rememberEntity('owner', 'plan', { name: planName });
   });
 
   // 71645: View Plan Owner / Admin
@@ -52,8 +57,8 @@ test.describe('Owner Plan Tests', () => {
     await expect(planPage.orgPlansTab).toBeVisible();
   });
 
-  // 72604: Non-sysadmin no Prebuilt checkbox
-  test('non-sysadmin roles do not see Prebuilt checkbox', async ({ page }) => {
+  // 72604: Non-sysadmin roles do not see Prebuilt checkbox — часть owner (coach, athlete — в своих папках)
+  test('owner does not see Prebuilt checkbox in New Plan', async ({ page }) => {
     await allure.allureId('72604');
     const planPage = new PlanPage(page);
 
@@ -64,5 +69,23 @@ test.describe('Owner Plan Tests', () => {
     await expect(planPage.prebuiltCheckbox, 'Prebuilt checkbox should not be visible for non-sysadmin').not.toBeVisible();
 
     await planPage.cancelButton.click();
+  });
+
+  // 72613: Non-sysadmin roles do not see Prebuilt checkbox in Edit — часть owner (coach, athlete — в своих папках)
+  test('owner does not see Prebuilt checkbox in Edit', async ({ page }) => {
+    await allure.allureId('72613');
+    const planName = recallEntity<{ name: string }>('owner', 'plan', CREATE_PLAN_TEST).name;
+    const planPage = new PlanPage(page);
+
+    // [step 1] Открыть Edit на собственном плане
+    await planPage.goto();
+    await planPage.search(planName);
+    await expect(planPage.getPlanCard(planName)).toBeVisible({ timeout: TIMEOUTS.long });
+    await planPage.editPlanFromCard(planName);
+    await expect(planPage.editPlanHeading).toBeVisible();
+    await expect(planPage.nameInput).toHaveValue(planName);
+
+    // [step 1.1] exp нет чекбокса Make this a Prebuilt Plan
+    await expect(planPage.prebuiltCheckbox, 'Prebuilt checkbox should not be visible in Edit for non-sysadmin').toBeHidden();
   });
 });
