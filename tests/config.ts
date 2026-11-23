@@ -131,6 +131,12 @@ export const ORGANIZATIONS = {
  */
 export const PLANS = {
   athleteInvited: { name: 'Athlete Invited Plan', invitee: 'Athlete User' },
+  /**
+   * Постоянный Prebuilt-план sysadmin (tests/setup, запускать один раз — повтор создаст второй такой же план,
+   * на стенде уже есть с 2026-11-23): его дублирует athlete/13 (72631). Первый план вкладки
+   * Prebuilt брать нельзя — при test:all это может быть план из sysadmin/13 (72611), с которого 72614 снимает Prebuilt
+   */
+  prebuilt: { name: 'Prebuilt Base Plan' },
 } as const;
 
 /* ======================== Roles ======================== */
