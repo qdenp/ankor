@@ -253,4 +253,29 @@ test.describe('Create Test Users', () => {
     await parentPage.search(parentName);
     await expect(parentPage.getParentRow(parent.email)).toContainText('2');
   });
+
+  /**
+   * Постоянный Prebuilt-план sysadmin — для дублирования атлетом (athlete/13-plans, 72631).
+   * Запускать один раз: npm run test:setup -- --grep "Prebuilt plan"
+   */
+  test('should create a permanent Prebuilt plan', async ({ page }) => {
+    const plan = PLANS.prebuilt;
+    const signInPage = new SignInPage(page);
+    const planPage = new PlanPage(page);
+
+    await signInPage.goto();
+    await signInPage.login(CREDENTIALS.sysadmin.email, CREDENTIALS.sysadmin.password);
+    await expect(page).not.toHaveURL(/sign-in/);
+
+    await planPage.goto();
+    await planPage.clickNewPlan();
+    await planPage.fillPlanForm({ name: plan.name });
+    await planPage.addFirstDrill();
+    await planPage.prebuiltCheckbox.check();
+    await planPage.savePlanAndReturnToMyPlans();
+
+    await planPage.goToPrebuilt();
+    await planPage.search(plan.name);
+    await expect(planPage.getPlanCard(plan.name)).toBeVisible({ timeout: TIMEOUTS.long });
+  });
 });
