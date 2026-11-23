@@ -34,11 +34,11 @@
 
 | Feature | Кейсов | ✅ | ⏭️ | ❌ |
 |---|---|---|---|---|
-| Ankor - 1 version | 179 | 55 | 4 | 120 |
+| Ankor - 1 version | 179 | 64 | 4 | 111 |
 | 2 version | 52 | 0 | 0 | 52 |
 | (автоматический кейс) | 1 | 1 | 0 | 0 |
-| **Всего** | **232** | **56** | **4** | **172** |
-| ⭐ Основная регрессия | 90 | 48 | 4 | 38 |
+| **Всего** | **232** | **65** | **4** | **163** |
+| ⭐ Основная регрессия | 90 | 52 | 4 | 34 |
 
 ## Ankor - 1 version
 
@@ -194,7 +194,7 @@
 | 71426 | ⭐ Activate from signup | ❌ |  |
 | 71427 | Do not activate parent | ❌ |  |
 
-### Plan (10/51)
+### Plan (19/51)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
@@ -217,35 +217,35 @@
 | 71752 | View edited plan | ❌ |  |
 | 72600 | ⭐ 025 Create Plan as Administrator / Owner | ✅ | owner/13-plans.spec.ts |
 | 72601 | 019 Reorder drills via drag-and-drop | ❌ |  |
-| 72602 | ⭐ 030 Parent cannot create plan | ❌ |  |
+| 72602 | ⭐ 030 Parent cannot create plan | ✅ | parent/13-plans.spec.ts |
 | 72603 | Prebuilt checkbox visible only for System Administrator on own plan | ❌ |  |
-| 72604 | ⭐ 028 Non-sysadmin roles do not see Prebuilt checkbox | ✅ | owner/13-plans.spec.ts |
+| 72604 | ⭐ 028 Non-sysadmin roles do not see Prebuilt checkbox | ✅ | owner/13-plans.spec.ts, coach/13-plans.spec.ts, athlete/13-plans.spec.ts — без Admin (нет тестового аккаунта) |
 | 72605 | Prebuilt save blocked when plan contains Organization-scoped drill | ❌ |  |
 | 72606 | Prebuilt plan appears in Prebuilt Plans for organizations of the same sport | ❌ |  |
 | 72607 | Edit plan as System Administrator | ❌ |  |
-| 72608 | 033 Parent is blocked from Edit screen | ❌ |  |
+| 72608 | 033 Parent is blocked from Edit screen | ✅ | parent/13-plans.spec.ts |
 | 72609 | ⭐ 004 Athlete cannot edit a plan they were only invited to | ✅ | athlete/13-plans.spec.ts |
 | 72610 | 021 CHECK: Coach can edit a plan they were only invited to (documented divergence) | ❌ |  |
 | 72611 | ⭐ Prebuilt checkbox available to System Administrator on own plan in Edit | ✅ | sysadmin/13-plans.spec.ts |
 | 72612 | ⭐ System Administrator does not see Prebuilt checkbox on a plan they did not create | ❌ |  |
-| 72613 | 027 Non-sysadmin roles do not see Prebuilt checkbox in Edit | ❌ |  |
+| 72613 | 027 Non-sysadmin roles do not see Prebuilt checkbox in Edit | ✅ | owner/13-plans.spec.ts, coach/13-plans.spec.ts, athlete/13-plans.spec.ts — без Admin (нет тестового аккаунта) |
 | 72614 | ⭐ Unchecking Prebuilt removes plan from Prebuilt everywhere | ✅ | sysadmin/13-plans.spec.ts |
 | 72615 | Prebuilt save blocked when plan contains Organization-scoped drill (Edit) | ❌ |  |
-| 72616 | 022 Prebuilt Plans tab visible to Coach | ❌ |  |
+| 72616 | 022 Prebuilt Plans tab visible to Coach | ✅ | coach/13-plans.spec.ts |
 | 72617 | 026 Prebuilt Plans and Org Plans tabs visible to Administrator / Owner / System Administrator | ✅ | sysadmin/13-plans.spec.ts |
 | 72618 | 023 Search by plan name filters only the active tab | ❌ |  |
 | 72619 | 000 Empty tab shows empty state, not another user's plans | ❌ |  |
 | 72620 | 018 Opening own plan row navigates to view screen, not edit | ❌ |  |
 | 72621 | 013 Opening invited plan row navigates to view screen | ❌ |  |
 | 72622 | ⭐ 002 Athlete and Parent do not see Org Plans tab | ✅ | athlete/13-plans.spec.ts, parent/13-plans.spec.ts |
-| 72623 | ⭐ 015 Coach does not see Org Plans tab | ❌ |  |
-| 72624 | ⭐ 032 Parent does not see Prebuilt Plans tab | ❌ |  |
-| 72625 | 005 Athlete sees Prebuilt Plans tab, Parent does not | ❌ |  |
+| 72623 | ⭐ 015 Coach does not see Org Plans tab | ✅ | coach/13-plans.spec.ts |
+| 72624 | ⭐ 032 Parent does not see Prebuilt Plans tab | ✅ | parent/13-plans.spec.ts |
+| 72625 | 005 Athlete sees Prebuilt Plans tab, Parent does not | ✅ | athlete/13-plans.spec.ts, parent/13-plans.spec.ts |
 | 72627 | 029 CHECK: Duplicating a Prebuilt plan creates a custom copy on My Plans, original unchanged | ❌ |  |
 | 72628 | ⭐ 017 Duplicate creates a copy with exact name format | ❌ |  |
 | 72630 | System Administrator can duplicate a plan when acting as Owner in an organization | ❌ |  |
-| 72631 | ⭐ 003 Athlete cannot duplicate a plan | ❌ |  |
-| 72632 | 031 Parent cannot duplicate a plan | ❌ |  |
+| 72631 | ⭐ 003 Athlete cannot duplicate a plan | ✅ | athlete/13-plans.spec.ts |
+| 72632 | 031 Parent cannot duplicate a plan | ✅ | parent/13-plans.spec.ts |
 | 72717 | Invite on prebuild plan | ❌ |  |
 | 72750 | 030  Create own plan with private drill | ❌ |  |
 | 72783 | Sysy admin create personal plan | ❌ |  |
