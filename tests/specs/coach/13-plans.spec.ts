@@ -2,6 +2,10 @@ import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { PlanPage } from '../../pages/plan-page';
 import { TIMEOUTS } from '../../config';
+import { recallEntity, rememberEntity } from '../../helpers/test-data-store';
+
+/** План создаёт только 71641 (планы не удаляются); 72613 открывает Edit этого же плана */
+const CREATE_PLAN_TEST = 'should create plan with drill notes and duration';
 
 /**
  * 13 — Practice Plans for Coach role.
@@ -15,7 +19,7 @@ test.describe('Coach Plan Tests', () => {
   });
 
   // 71641: Create plan with drill notes and duration
-  test('should create plan with drill notes and duration', async ({ page }) => {
+  test(CREATE_PLAN_TEST, async ({ page }) => {
     await allure.allureId('71641');
     const planPage = new PlanPage(page);
 
@@ -56,5 +60,70 @@ test.describe('Coach Plan Tests', () => {
     await expect(planPage.getPlanCard(planName)).toBeVisible({ timeout: TIMEOUTS.long });
     // Проверяем что duration виден на карточке ЭТОГО плана (раньше искался по всей странице)
     await expect(planPage.getPlanCard(planName)).toContainText('15 min');
+    rememberEntity('coach', 'plan', { name: planName });
+  });
+
+  // 72604: Non-sysadmin roles do not see Prebuilt checkbox — часть coach (owner, athlete — в своих папках)
+  test('coach does not see Prebuilt checkbox in New Plan', async ({ page }) => {
+    await allure.allureId('72604');
+    const planPage = new PlanPage(page);
+
+    // [step 1] Перейти в New Plan (clickNewPlan ждёт заголовок формы)
+    await planPage.goto();
+    await planPage.clickNewPlan();
+
+    // [step 1.1] exp нет чекбокса Make this a Prebuilt Plan
+    await expect(planPage.prebuiltCheckbox, 'Prebuilt checkbox should not be visible for coach').toBeHidden();
+
+    await planPage.cancelButton.click();
+  });
+
+  // 72613: Non-sysadmin roles do not see Prebuilt checkbox in Edit — часть coach (owner, athlete — в своих папках)
+  test('coach does not see Prebuilt checkbox in Edit', async ({ page }) => {
+    await allure.allureId('72613');
+    const planName = recallEntity<{ name: string }>('coach', 'plan', CREATE_PLAN_TEST).name;
+    const planPage = new PlanPage(page);
+
+    // [step 1] Открыть Edit на собственном плане
+    await planPage.goto();
+    await planPage.search(planName);
+    await expect(planPage.getPlanCard(planName)).toBeVisible({ timeout: TIMEOUTS.long });
+    await planPage.editPlanFromCard(planName);
+    await expect(planPage.editPlanHeading).toBeVisible();
+    await expect(planPage.nameInput).toHaveValue(planName);
+
+    // [step 1.1] exp нет чекбокса Make this a Prebuilt Plan
+    await expect(planPage.prebuiltCheckbox, 'Prebuilt checkbox should not be visible in Edit for coach').toBeHidden();
+  });
+
+  // 72623: Coach does not see Org Plans tab
+  test('coach does not see Org Plans tab', async ({ page }) => {
+    await allure.allureId('72623');
+    const planPage = new PlanPage(page);
+
+    // [step 1] Перейти в Practice Plans (goto ждёт вкладку My Plans)
+    await planPage.goto();
+
+    // Положительная проверка соседней вкладки — иначе toBeHidden мог пройти до рендера вкладок
+    await expect(planPage.invitedTab).toBeVisible();
+    // [step 1.1] exp нет вкладки Org Plans (Org Plans только Administrator/Owner/System Administrator)
+    await expect(planPage.orgPlansTab, 'Org Plans tab should be hidden for coach').toBeHidden();
+  });
+
+  // 72616: Prebuilt Plans tab visible to Coach
+  test('coach sees My Plans, Invited and Prebuilt tabs but not Org Plans', async ({ page }) => {
+    await allure.allureId('72616');
+    const planPage = new PlanPage(page);
+
+    // [step 1] Перейти в Practice Plans
+    await planPage.goto();
+
+    // [step 1.1] exp видны вкладки My Plans, Invited, Prebuilt Plans
+    await expect(planPage.myPlansTab).toBeVisible();
+    await expect(planPage.invitedTab).toBeVisible();
+    await expect(planPage.prebuiltTab, 'Prebuilt tab should be visible for coach').toBeVisible();
+
+    // [step 1.2] exp нет вкладки Org Plans
+    await expect(planPage.orgPlansTab, 'Org Plans tab should be hidden for coach').toBeHidden();
   });
 });
