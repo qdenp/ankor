@@ -2,6 +2,13 @@ import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { PlanPage } from '../../pages/plan-page';
 import { PLANS, TIMEOUTS } from '../../config';
+import { recallEntity, rememberEntity } from '../../helpers/test-data-store';
+
+/**
+ * Свой план атлета — копия «Prebuilt Base Plan (copy)» из 72631 (планы не удаляются); 72613 открывает Edit любой
+ * такой копии. Хранилище даёт понятную ошибку, если 72631 ещё ни разу не запускался
+ */
+const DUPLICATE_PLAN_TEST = 'athlete cannot duplicate invited plan but can duplicate Prebuilt plan';
 
 /**
  * 13 — Practice Plans for Athlete role.
@@ -40,5 +47,102 @@ test.describe('Athlete Plan Tests', () => {
 
     // [step 1.1] exp нет вкладки Org Plans
     await expect(planPage.orgPlansTab).not.toBeVisible();
+  });
+
+  // 72625: Athlete sees Prebuilt Plans tab, Parent does not — часть атлета (часть родителя — parent/13)
+  test('athlete sees Prebuilt Plans tab', async ({ page }) => {
+    await allure.allureId('72625');
+    const planPage = new PlanPage(page);
+
+    // [step 1] Перейти в Practice Plans
+    await planPage.goto();
+
+    // [step 1.1] exp Атлет: есть вкладка Prebuilt Plans (добавлена намеренно, 2026-11)
+    await expect(planPage.prebuiltTab, 'Prebuilt tab should be visible for athlete').toBeVisible();
+  });
+
+  // 72604: Non-sysadmin roles do not see Prebuilt checkbox — часть athlete (owner, coach — в своих папках)
+  test('athlete does not see Prebuilt checkbox in New Plan', async ({ page }) => {
+    await allure.allureId('72604');
+    const planPage = new PlanPage(page);
+
+    // [step 1] Перейти в New Plan (clickNewPlan ждёт заголовок формы)
+    await planPage.goto();
+    await planPage.clickNewPlan();
+
+    // [step 1.1] exp нет чекбокса Make this a Prebuilt Plan
+    await expect(planPage.prebuiltCheckbox, 'Prebuilt checkbox should not be visible for athlete').toBeHidden();
+
+    await planPage.cancelButton.click();
+  });
+});
+
+/**
+ * Неудаляемое действие: каждый прогон создаёт у атлета копию Prebuilt-плана «<имя> (copy)» (согласовано
+ * с пользователем 2026-11-23). Отдельная группа с retries: 0 — ретрай общей serial-группы повторил бы Duplicate (AGENTS §7).
+ */
+test.describe('Athlete Plan Duplicate', () => {
+  test.describe.configure({ mode: 'serial', retries: 0 });
+
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs('athlete');
+  });
+
+  // 72631: Athlete cannot duplicate a plan (кроме Prebuilt)
+  test(DUPLICATE_PLAN_TEST, async ({ page }) => {
+    await allure.allureId('72631');
+    const planPage = new PlanPage(page);
+
+    // [step 1] Перейти в Practice Plans > Invited (свой план атлета появляется только на шаге 4 — его My Plans проверяется там)
+    await planPage.goto();
+    await planPage.goToInvited();
+
+    // [step 2] exp на карточке плана нет Duplicate (сначала — что карточка есть)
+    const invitedPlan = PLANS.athleteInvited.name;
+    await expect(planPage.getPlanCard(invitedPlan), 'Invited plan card should be visible (created by tests/setup)').toBeVisible({ timeout: TIMEOUTS.long });
+    await expect(planPage.getPlanCardDuplicateButton(invitedPlan), 'Duplicate should not be available on invited plan').toBeHidden();
+
+    // [step 3] Перейти в Prebuilt план → exp есть Duplicate. Постоянный план из tests/setup:
+    // первый план вкладки мог оказаться планом sysadmin/13, с которого параллельно снимают Prebuilt (72614)
+    const prebuiltPlan = PLANS.prebuilt.name;
+    await planPage.goToPrebuilt();
+    await planPage.search(prebuiltPlan);
+    await expect(planPage.getPlanCard(prebuiltPlan), 'Prebuilt plan should be visible (created by tests/setup)').toBeVisible({ timeout: TIMEOUTS.long });
+    await expect(planPage.getPlanCardDuplicateButton(prebuiltPlan), 'Duplicate should be available on Prebuilt plan').toBeVisible();
+
+    // [step 4] Нажать Duplicate → exp пребилд план дублировался: открылся Edit новой копии
+    const copyPath = await planPage.duplicatePlanFromCard(prebuiltPlan);
+    const copyName = `${prebuiltPlan} (copy)`;
+    await expect(planPage.nameInput).toHaveValue(copyName);
+
+    // Копия — в My Plans. Ищем по id: одноимённые копии прошлых прогонов тоже там
+    await planPage.goto();
+    await planPage.search(copyName);
+    await expect(planPage.searchInput).toHaveValue(copyName);
+    const copyCard = planPage.getPlanCardByPath(copyPath);
+    await expect(copyCard, 'New copy of Prebuilt plan should be in My Plans').toBeVisible({ timeout: TIMEOUTS.long });
+    rememberEntity('athlete', 'plan', { name: copyName });
+
+    // [step 2, My Plans] exp на собственном плане атлета (копии) тоже нет Duplicate
+    await expect(planPage.getCardDuplicateButton(copyCard), 'Duplicate should not be available on own plan').toBeHidden();
+  });
+
+  // 72613: Non-sysadmin roles do not see Prebuilt checkbox in Edit — часть athlete (owner, coach — в своих папках).
+  // В этой группе, после 72631: на чистом checkout (CI) своего плана атлета ещё нет. Сам тест ничего не создаёт
+  test('athlete does not see Prebuilt checkbox in Edit', async ({ page }) => {
+    await allure.allureId('72613');
+    const planName = recallEntity<{ name: string }>('athlete', 'plan', DUPLICATE_PLAN_TEST).name;
+    const planPage = new PlanPage(page);
+
+    // [step 1] Открыть Edit на собственном плане
+    await planPage.goto();
+    await planPage.search(planName);
+    await expect(planPage.getPlanCard(planName)).toBeVisible({ timeout: TIMEOUTS.long });
+    await planPage.editPlanFromCard(planName);
+    await expect(planPage.editPlanHeading).toBeVisible();
+    await expect(planPage.nameInput).toHaveValue(planName);
+
+    // [step 1.1] exp нет чекбокса Make this a Prebuilt Plan
+    await expect(planPage.prebuiltCheckbox, 'Prebuilt checkbox should not be visible in Edit for athlete').toBeHidden();
   });
 });
