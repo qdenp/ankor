@@ -39,4 +39,28 @@ test.describe('Parent Home Page Tests', () => {
     await expect(homePage.assignedDrillsMetric, 'Assigned Drills metric should be visible').toBeVisible();
     await expect(homePage.lastEvaluationMetric, 'Last Evaluation metric should be visible').toBeVisible();
   });
+
+  // 74354: Parent с одной активной организацией — контрол показывает только название, без списка
+  // (кейс переписан с «Parent не видит контрол» после задачи по переключению организаций для родителей, UC-42)
+  // TODO(74354): сценарий с несколькими организациями (дропдаун) не автоматизирован: нужен родитель в двух организациях
+  test('parent with a single organization sees only the organization name without a switcher', async ({ page }) => {
+    await allure.allureId('74354');
+    const homePage = new HomePage(page);
+
+    // [step 1] Открыть любой экран приложения (Home)
+    await homePage.goto();
+    await expect(homePage.navHome, 'Sidebar should be loaded').toBeVisible();
+
+    // [step 2] exp контрол показывает название текущей организации, переключения нет
+    const control = homePage.organizationControl;
+    await expect(control, 'Organization control should show the current organization').toHaveText(/\S/);
+    // Проверка слабая и косвенная, как для athlete (74351): у родителя с одной организацией это обычный текст, а разметка
+    // контрола с несколькими организациями неизвестна — ловится только появление role=button / aria-haspopup / aria-expanded
+    await expect(control, 'Single-organization control should not be a button').not.toHaveAttribute('role', 'button');
+    await expect(control, 'Single-organization control should not open a popup').not.toHaveAttribute('aria-haspopup');
+    await expect(control, 'Single-organization control should not be expandable').not.toHaveAttribute('aria-expanded');
+    await control.click();
+    await expect(control, 'Click should change nothing: the organization is still shown').toHaveText(/\S/);
+    await expect(page, 'Click should not navigate away from Home').toHaveURL(/\/$/);
+  });
 });

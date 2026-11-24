@@ -1,6 +1,7 @@
 import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { HomePage } from '../../pages/home-page';
+import { TIMEOUTS } from '../../config';
 
 /**
  * @TC-71823 Home page (Owner/admin)
@@ -31,5 +32,20 @@ test.describe('Owner Home Page Tests', () => {
     await expect(homePage.submittedEvaluationsCard, 'Submitted Evaluations card should be visible').toBeVisible();
     await expect(homePage.sharedPlansCard, 'Shared Plans card should be visible').toBeVisible();
     await expect(homePage.activeCoachesCard, 'Active Coaches card should be visible').toBeVisible();
+  });
+
+  // 74355: Роль Owner не видит контрол переключения организации
+  test('owner does not see the organization switch control', async ({ page }) => {
+    await allure.allureId('74355');
+    const homePage = new HomePage(page);
+
+    // [step 1] Открыть любой экран приложения (Home)
+    await homePage.goto();
+
+    // [step 2] exp в сайдбаре нет контрола организации (как у Athlete); сначала — что Home загружен целиком
+    // (организация подгружается отдельно от меню: одного navHome мало, «нет контрола» могло бы пройти до его появления)
+    await expect(homePage.navHome, 'Sidebar should be loaded').toBeVisible();
+    await expect(homePage.welcomeHeading, 'Home should be loaded').toBeVisible({ timeout: TIMEOUTS.long });
+    await expect(homePage.organizationControl, 'Owner should not have the organization control').toBeHidden();
   });
 });
