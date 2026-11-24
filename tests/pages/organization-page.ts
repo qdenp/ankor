@@ -19,6 +19,10 @@ export class OrganizationPage extends BasePage {
   readonly firstDataRow: Locator;
   /** Строки данных таблицы организаций (без строки заголовков) */
   readonly orgDataRows: Locator;
+  /** Заголовок списка организаций у SysAdmin */
+  readonly manageHeading: Locator;
+  /** Пункт Edit в меню действий строки организации */
+  readonly rowEditMenuItem: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -39,6 +43,8 @@ export class OrganizationPage extends BasePage {
     this.orgRows = page.getByRole('row');
     this.firstDataRow = page.locator('[role="row"][data-rowindex="0"]').first();
     this.orgDataRows = page.getByRole('rowgroup').getByRole('row');
+    this.manageHeading = page.getByRole('heading', { name: 'Manage organizations' });
+    this.rowEditMenuItem = page.getByRole('menuitem', { name: 'Edit' });
   }
 
   /** Ячейка колонки строки; CSS по data-field — у ячеек DataGrid имя по значению, а не по столбцу */
@@ -71,6 +77,18 @@ export class OrganizationPage extends BasePage {
    */
   async openOrganization(adminEmail: string): Promise<string> {
     await this.gotoOrganizationsList();
+    return this.openOrganizationInList(adminEmail);
+  }
+
+  /** Плашка текущей организации в сайдбаре → Manage organizations */
+  async openManageOrganizationsFromSidebar(): Promise<void> {
+    await this.currentOrganization.click();
+    await expect(this.page).toHaveURL(/\/settings\/organization$/, { timeout: TIMEOUTS.long });
+    await this.waitForLoading();
+  }
+
+  /** Open у организации в уже открытом списке Manage organizations (строка — по email админа); возвращает название организации */
+  async openOrganizationInList(adminEmail: string): Promise<string> {
     await this.search(adminEmail);
     const row = this.getOrgRowByEmail(adminEmail);
     await expect(row).toBeVisible({ timeout: TIMEOUTS.long });
@@ -80,6 +98,18 @@ export class OrganizationPage extends BasePage {
     await expect(this.page).toHaveURL(/\/$/, { timeout: TIMEOUTS.long });
     await this.waitForLoading();
     return orgName;
+  }
+
+  /** Открыть меню действий строки организации; ждёт пункт Edit (rowEditMenuItem) */
+  async openRowMenu(row: Locator): Promise<void> {
+    await row.getByRole('button', { name: 'More actions' }).click();
+    await expect(this.rowEditMenuItem).toBeVisible();
+  }
+
+  /** Закрыть меню действий строки без выбора пункта */
+  async closeRowMenu(): Promise<void> {
+    await this.page.keyboard.press('Escape');
+    await expect(this.rowEditMenuItem).toBeHidden();
   }
 
   /** Нажать Edit */
