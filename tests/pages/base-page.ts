@@ -33,6 +33,12 @@ export class BasePage {
   /** Кнопка с названием текущей организации в сайдбаре (только у SysAdmin и пользователей с несколькими организациями) */
   readonly currentOrganization: Locator;
 
+  /**
+   * Контрол организации в сайдбаре по data-testid: есть у Athlete и Parent (с одной организацией — только название,
+   * с несколькими — список), у Coach и Owner его нет. Не зависит от названия организации (его временно меняет owner/04)
+   */
+  readonly organizationControl: Locator;
+
   constructor(page: Page) {
     this.page = page;
 
@@ -75,6 +81,9 @@ export class BasePage {
       .filter({ has: page.getByRole('link', { name: 'Home', exact: true }) })
       .getByRole('button')
       .filter({ hasNot: page.getByRole('paragraph') });
+
+    // У контрола нет роли и доступного имени — единственная стабильная привязка data-testid
+    this.organizationControl = page.getByTestId('organization-control');
   }
 
   /** Переход на корневую страницу приложения */
