@@ -13,7 +13,6 @@
 С чего продолжать. Новый тест — по цепочке скиллов 01→04 (AGENTS §1); после него — поменять статус кейса ниже и убрать строку отсюда.
 
 **Сначала — ⭐ без блокеров** (не нужны письма, Submit и решения пользователя):
-- Plan: 72602, 72623, 72624, 72631, 72612, 71642, 71644, 72628 — часть уже в работе в ветке `test/plans-visibility`, сверить с ней;
 - Manage user: 72062, 72065, 72064, 74184 — на временных пользователях `+temp-` (AGENTS §9);
 - Athlete: 71149 (coach создаёт атлета; деактивировать в `afterAll`);
 - Easy join: 71847; Roles: 72679 (Home у sysadmin).
@@ -34,11 +33,11 @@
 
 | Feature | Кейсов | ✅ | ⏭️ | ❌ |
 |---|---|---|---|---|
-| Ankor - 1 version | 179 | 64 | 4 | 111 |
+| Ankor - 1 version | 179 | 68 | 5 | 106 |
 | 2 version | 52 | 0 | 0 | 52 |
 | (автоматический кейс) | 1 | 1 | 0 | 0 |
-| **Всего** | **232** | **65** | **4** | **163** |
-| ⭐ Основная регрессия | 90 | 52 | 4 | 34 |
+| **Всего** | **232** | **69** | **5** | **158** |
+| ⭐ Основная регрессия | 90 | 56 | 5 | 29 |
 
 ## Ankor - 1 version
 
@@ -194,16 +193,16 @@
 | 71426 | ⭐ Activate from signup | ❌ |  |
 | 71427 | Do not activate parent | ❌ |  |
 
-### Plan (19/51)
+### Plan (23/51)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
 | 71639 | 007 Create Plan athlete | ❌ |  |
 | 71640 | 008 Create Plan: filters athlete | ❌ |  |
 | 71641 | ⭐ 016 Create plan: notes | ✅ | coach/13-plans.spec.ts |
-| 71642 | ⭐ 001 View Plan athlete | ❌ |  |
+| 71642 | ⭐ 001 View Plan athlete | ✅ | athlete/13-plans.spec.ts |
 | 71643 | ⭐ 002 View Plan Parent | ✅ | parent/13-plans.spec.ts |
-| 71644 | ⭐ 014 View Plan coach | ❌ |  |
+| 71644 | ⭐ 014 View Plan coach | ✅ | coach/13-plans.spec.ts |
 | 71645 | ⭐ 020 View Plan  Owner / Admin | ✅ | owner/13-plans.spec.ts |
 | 71646 | 011 Edit plan athlete | ❌ |  |
 | 71647 | 006  Athlete Cant edit invited plan | ❌ |  |
@@ -211,7 +210,7 @@
 | 71650 | 026 Edit  Plan  as Owner / Admin | ❌ |  |
 | 71683 | Invite user to plan  by athlete | ❌ |  |
 | 71716 | ⭐ Invite multiple user to plan  by coach | ⏭️ | sysadmin/13-plans.spec.ts — пропущен: case is for coach and needs 5-10 real invites + "Invites saved" toast; the test only opened the dialog |
-| 71717 | ⭐ View invited plan as athlete | ❌ |  |
+| 71717 | ⭐ View invited plan as athlete | ⏭️ | athlete/13-plans.spec.ts — пропущен: case starts from an invite email; emails are not checked (AGENTS §10) |
 | 71718 | View invited plan as parent | ❌ |  |
 | 71719 | View invited plan as coach | ❌ |  |
 | 71752 | View edited plan | ❌ |  |
@@ -227,7 +226,7 @@
 | 72609 | ⭐ 004 Athlete cannot edit a plan they were only invited to | ✅ | athlete/13-plans.spec.ts |
 | 72610 | 021 CHECK: Coach can edit a plan they were only invited to (documented divergence) | ❌ |  |
 | 72611 | ⭐ Prebuilt checkbox available to System Administrator on own plan in Edit | ✅ | sysadmin/13-plans.spec.ts |
-| 72612 | ⭐ System Administrator does not see Prebuilt checkbox on a plan they did not create | ❌ |  |
+| 72612 | ⭐ System Administrator does not see Prebuilt checkbox on a plan they did not create | ✅ | sysadmin/13-plans.spec.ts |
 | 72613 | 027 Non-sysadmin roles do not see Prebuilt checkbox in Edit | ✅ | owner/13-plans.spec.ts, coach/13-plans.spec.ts, athlete/13-plans.spec.ts — без Admin (нет тестового аккаунта) |
 | 72614 | ⭐ Unchecking Prebuilt removes plan from Prebuilt everywhere | ✅ | sysadmin/13-plans.spec.ts |
 | 72615 | Prebuilt save blocked when plan contains Organization-scoped drill (Edit) | ❌ |  |
@@ -242,7 +241,7 @@
 | 72624 | ⭐ 032 Parent does not see Prebuilt Plans tab | ✅ | parent/13-plans.spec.ts |
 | 72625 | 005 Athlete sees Prebuilt Plans tab, Parent does not | ✅ | athlete/13-plans.spec.ts, parent/13-plans.spec.ts |
 | 72627 | 029 CHECK: Duplicating a Prebuilt plan creates a custom copy on My Plans, original unchanged | ❌ |  |
-| 72628 | ⭐ 017 Duplicate creates a copy with exact name format | ❌ |  |
+| 72628 | ⭐ 017 Duplicate creates a copy with exact name format | ✅ | owner/13-plans.spec.ts, coach/13-plans.spec.ts — без Admin (нет тестового аккаунта) |
 | 72630 | System Administrator can duplicate a plan when acting as Owner in an organization | ❌ |  |
 | 72631 | ⭐ 003 Athlete cannot duplicate a plan | ✅ | athlete/13-plans.spec.ts |
 | 72632 | 031 Parent cannot duplicate a plan | ✅ | parent/13-plans.spec.ts |
