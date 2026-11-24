@@ -2,8 +2,9 @@ import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import type { Browser } from '@playwright/test';
 import { PlanPage } from '../../pages/plan-page';
+import { OrganizationPage } from '../../pages/organization-page';
 import { SignInPage } from '../../pages/sign-in-page';
-import { CREDENTIALS, TIMEOUTS } from '../../config';
+import { CREDENTIALS, PLANS, TIMEOUTS } from '../../config';
 
 /**
  * Prebuilt-план публикуется для всех организаций того же вида спорта. Проверяем глазами owner (aiorg01, Lacrosse)
@@ -119,5 +120,31 @@ test.describe('Sysadmin Plan Tests', () => {
     await planPage.goToPrebuilt();
     await expect(planPage.getPlanCard(planName)).toBeHidden();
     await expectInOwnerPrebuilt(browser, baseURL, planName, false);
+  });
+
+  // 72612: System Administrator does not see Prebuilt checkbox on a plan they did not create
+  test('sysadmin does not see Prebuilt checkbox in Edit of a plan created by another user', async ({ page }) => {
+    await allure.allureId('72612');
+    const orgPage = new OrganizationPage(page);
+    const planPage = new PlanPage(page);
+    // План owner из tests/setup: стабильный (не зависит от прогонов других ролей), поиск находит его на любой странице списка
+    const planName = PLANS.athleteInvited.name;
+
+    // [pre] Сисадмин работает в одной организации: открыть организацию owner (aiorg01), где есть чужие планы
+    const orgName = await orgPage.openOrganization(CREDENTIALS.owner.email);
+    await expect(planPage.currentOrganization, 'Sidebar should show the opened organization').toHaveText(orgName);
+
+    // [step 1] Plans > Org Plans: чужой план есть; ссылки Edit на карточке у сисадмина нет — Edit открывается со страницы плана
+    await planPage.goto();
+    await planPage.goToOrgPlans();
+    await planPage.search(planName);
+    await expect(planPage.getPlanCard(planName), 'Plan of another user should be listed in Org Plans').toBeVisible({ timeout: TIMEOUTS.long });
+    await planPage.viewPlan(planName);
+    await planPage.editPlanFromDetail();
+    await expect(planPage.editPlanHeading).toBeVisible();
+    await expect(planPage.nameInput).toHaveValue(planName);
+
+    // [step 1.1] exp чекбокса Make this a Prebuilt Plan нет
+    await expect(planPage.prebuiltCheckbox, 'Prebuilt checkbox should not be visible on a plan created by another user').toBeHidden();
   });
 });
