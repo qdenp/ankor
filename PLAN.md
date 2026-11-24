@@ -13,7 +13,6 @@
 С чего продолжать. Новый тест — по цепочке скиллов 01→04 (AGENTS §1); после него — поменять статус кейса ниже и убрать строку отсюда.
 
 **Сначала — ⭐ без блокеров** (не нужны письма, Submit и решения пользователя):
-- Manage user: 72062, 72065, 72064, 74184 — на временных пользователях `+temp-` (AGENTS §9);
 - Athlete: 71149 (coach создаёт атлета; деактивировать в `afterAll`);
 - Easy join: 71847.
 
@@ -33,11 +32,11 @@
 
 | Feature | Кейсов | ✅ | ⏭️ | ❌ |
 |---|---|---|---|---|
-| Ankor - 1 version | 179 | 70 | 5 | 104 |
+| Ankor - 1 version | 179 | 76 | 5 | 98 |
 | 2 version | 52 | 2 | 0 | 50 |
 | (автоматический кейс) | 1 | 1 | 0 | 0 |
-| **Всего** | **232** | **73** | **5** | **154** |
-| ⭐ Основная регрессия | 90 | 57 | 5 | 28 |
+| **Всего** | **232** | **79** | **5** | **148** |
+| ⭐ Основная регрессия | 90 | 61 | 5 | 24 |
 
 ## Ankor - 1 version
 
@@ -147,16 +146,16 @@
 | 71082 | not active | ❌ |  |
 | 71083 | fully used | ❌ |  |
 
-### Manage user (0/6)
+### Manage user (6/6)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
-| 72061 | View user | ❌ |  |
-| 72062 | ⭐ Edit user | ❌ |  |
-| 72063 | Пароль валидация | ❌ |  |
-| 72064 | ⭐ active organization membership | ❌ |  |
-| 72065 | ⭐ Deactivate | ❌ |  |
-| 74184 | ⭐ Edit email | ❌ |  |
+| 72061 | View user | ✅ | owner/15-manage-users.spec.ts |
+| 72062 | ⭐ Edit user | ✅ | owner/15-manage-users.spec.ts |
+| 72063 | Пароль валидация | ✅ | owner/15-manage-users.spec.ts |
+| 72064 | ⭐ active organization membership | ✅ | owner/15-manage-users.spec.ts |
+| 72065 | ⭐ Deactivate | ✅ | owner/15-manage-users.spec.ts |
+| 74184 | ⭐ Edit email | ✅ | owner/15-manage-users.spec.ts |
 
 ### Notification / email (0/8)
 
