@@ -169,6 +169,31 @@ test.describe('Create Test Users', () => {
   });
 
   /**
+   * План owner, в который приглашён coach — для вкладки Invited у coach (coach/13-plans, 71644).
+   * Запускать один раз: npm run test:setup -- --grep "invite coach"
+   */
+  test('should create a plan and invite coach', async ({ page }) => {
+    const plan = PLANS.coachInvited;
+    const signInPage = new SignInPage(page);
+    const planPage = new PlanPage(page);
+
+    await signInPage.goto();
+    await signInPage.login(CREDENTIALS.owner.email, CREDENTIALS.owner.password);
+    await expect(page).not.toHaveURL(/sign-in/);
+
+    await planPage.goto();
+    await planPage.clickNewPlan();
+    await planPage.fillPlanForm({ name: plan.name });
+    await planPage.addFirstDrill();
+    await planPage.savePlanAndReturnToMyPlans();
+
+    await planPage.search(plan.name);
+    await expect(planPage.getPlanCard(plan.name)).toBeVisible({ timeout: TIMEOUTS.long });
+    await planPage.viewPlan(plan.name);
+    await planPage.inviteUser(plan.invitee);
+  });
+
+  /**
    * Родитель двух атлетов из разных команд с отчётами у обоих — для 71604 (parent/17-evaluation-reports).
    * Создаёт команду Team02, атлета Athlete Second в ней, ОДИН неудаляемый отчёт на него (Submit — согласовано
    * с пользователем 2026-11-23) и Parent Multi с детьми Athlete Last (Team01) и Athlete Second.
