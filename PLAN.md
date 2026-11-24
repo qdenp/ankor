@@ -15,7 +15,7 @@
 **Сначала — ⭐ без блокеров** (не нужны письма, Submit и решения пользователя):
 - Manage user: 72062, 72065, 72064, 74184 — на временных пользователях `+temp-` (AGENTS §9);
 - Athlete: 71149 (coach создаёт атлета; деактивировать в `afterAll`);
-- Easy join: 71847; Roles: 72679 (Home у sysadmin).
+- Easy join: 71847.
 
 **⭐ с блокерами:** письма — 70943, 70944, 71564, 71565, 71606, Notification / email (8), Easy Join-регистрации 70977, 70979, 71047, 70980, 71182, 71426; Submit — 72667; второй owner — 73162; 71215 — существующий родитель; остальные — в таблице ниже.
 
@@ -33,11 +33,11 @@
 
 | Feature | Кейсов | ✅ | ⏭️ | ❌ |
 |---|---|---|---|---|
-| Ankor - 1 version | 179 | 68 | 5 | 106 |
-| 2 version | 52 | 0 | 0 | 52 |
+| Ankor - 1 version | 179 | 70 | 5 | 104 |
+| 2 version | 52 | 2 | 0 | 50 |
 | (автоматический кейс) | 1 | 1 | 0 | 0 |
-| **Всего** | **232** | **69** | **5** | **158** |
-| ⭐ Основная регрессия | 90 | 56 | 5 | 29 |
+| **Всего** | **232** | **73** | **5** | **154** |
+| ⭐ Основная регрессия | 90 | 57 | 5 | 28 |
 
 ## Ankor - 1 version
 
@@ -249,7 +249,7 @@
 | 72750 | 030  Create own plan with private drill | ❌ |  |
 | 72783 | Sysy admin create personal plan | ❌ |  |
 
-### Roles (9/16)
+### Roles (11/16)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
@@ -266,9 +266,9 @@
 | 72667 | ⭐ Workout drills come from every mapped drill on Primary Development Focus skills, no duplicates | ❌ |  |
 | 72668 | No workout shows empty state | ❌ |  |
 | 72674 | [NEW] Coach Home: quick actions set without Add Drill | ❌ |  |
-| 72679 | ⭐ [NEW] Home page (System Administrator) | ❌ |  |
+| 72679 | ⭐ [NEW] Home page (System Administrator) | ✅ | sysadmin/02-homepage.spec.ts |
 | 73162 | ⭐ Drill/ skill | ❌ |  |
-| 74719 | Permission TO OTHER ORG | ❌ |  |
+| 74719 | Permission TO OTHER ORG | ✅ | sysadmin/90-permissions.spec.ts |
 
 ### Score Card Template (3/5)
 
@@ -349,7 +349,7 @@
 | 74683 | Athlete уже существует в другой организации | ❌ |  |
 | 74685 | 2 athlete different orgs | ❌ |  |
 
-### Switch organization (0/12)
+### Switch organization (1/12)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
@@ -364,13 +364,13 @@
 | 74364 | Выбор организации, которая деактивировала атлета | ❌ |  |
 | 74365 | После ошибки "You don't have access to this organization." пользователь остаётся на экране с актуальным контекстом предыдущей организации | ❌ |  |
 | 74366 | Вход с нового устройства/браузера без запомненного выбора — контекст по умолчанию: первая добавленная организация | ❌ |  |
-| 74574 | Роль Sys admin не видит контрол переключения организации(clone) | ❌ |  |
+| 74574 | Роль Sys admin не видит контрол переключения организации(clone) | ✅ | sysadmin/04-organization.spec.ts |
 
-### Sysadmin switch organization (0/2)
+### Sysadmin switch organization (1/2)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
-| 74607 | Sysadmin see all organization | ❌ |  |
+| 74607 | Sysadmin see all organization | ✅ | sysadmin/04-organization.spec.ts |
 | 74684 | Браузер запоминает последнее успешное переключение(clone) | ❌ |  |
 
 ### (без раздела) (0/1)
