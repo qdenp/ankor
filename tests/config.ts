@@ -131,6 +131,8 @@ export const ORGANIZATIONS = {
  */
 export const PLANS = {
   athleteInvited: { name: 'Athlete Invited Plan', invitee: 'Athlete User' },
+  /** План owner, в который приглашён coach: без него вкладка Invited у coach пуста (coach/13-plans, 71644) */
+  coachInvited: { name: 'Coach Invited Plan', invitee: 'Coach User' },
   /**
    * Постоянный Prebuilt-план sysadmin (tests/setup, запускать один раз — повтор создаст второй такой же план,
    * на стенде уже есть с 2026-11-23): его дублирует athlete/13 (72631). Первый план вкладки
