@@ -40,4 +40,31 @@ test.describe('Athlete Home Page Tests', () => {
     await expect(homePage.assignedDrillsMetric, 'Assigned Drills metric should be visible').toBeVisible();
     await expect(homePage.lastEvaluationMetric, 'Last Evaluation metric should be visible').toBeVisible();
   });
+
+  // 74351: Athlete с одной активной организацией — контрол показывает только название, без списка
+  // TODO(74351): шаги 3–4 кейса (добавить атлета во вторую организацию и увидеть дропдаун со второй организацией) не
+  // автоматизированы: нужен импорт атлета в другую организацию — необратимое действие на стенде
+  test('athlete with a single organization sees only the organization name without a switcher', async ({ page }) => {
+    await allure.allureId('74351');
+    const homePage = new HomePage(page);
+
+    // [step 1] Открыть любой экран Athlete (Home)
+    await homePage.goto();
+    await expect(homePage.navHome, 'Sidebar should be loaded').toBeVisible();
+
+    // [step 2] exp контрол показывает название текущей организации (без привязки к имени: его временно меняет owner/04)
+    const control = homePage.organizationControl;
+    await expect(control, 'Organization control should show the current organization').toHaveText(/\S/);
+
+    // [step 2.1] exp клик по контролу не открывает список, переключение недоступно: контрол — не интерактивный элемент.
+    // Проверка слабая и косвенная: прямое «список не открылся» после клика нечем подтвердить (у проверки отсутствия нет
+    // сигнала завершения), а разметка контрола с несколькими организациями неизвестна — ловится только появление
+    // role=button / aria-haspopup / aria-expanded. Усилить, когда будет атлет в двух организациях (TODO выше)
+    await expect(control, 'Single-organization control should not be a button').not.toHaveAttribute('role', 'button');
+    await expect(control, 'Single-organization control should not open a popup').not.toHaveAttribute('aria-haspopup');
+    await expect(control, 'Single-organization control should not be expandable').not.toHaveAttribute('aria-expanded');
+    await control.click();
+    await expect(control, 'Click should change nothing: the organization is still shown').toHaveText(/\S/);
+    await expect(page, 'Click should not navigate away from Home').toHaveURL(/\/$/);
+  });
 });

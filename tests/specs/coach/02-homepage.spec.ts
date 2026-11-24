@@ -1,6 +1,7 @@
 import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { HomePage } from '../../pages/home-page';
+import { TIMEOUTS } from '../../config';
 
 /**
  * @TC-71818 Home page (Coach Summary)
@@ -35,5 +36,20 @@ test.describe('Coach Home Page Tests', () => {
     await expect(homePage.athletesMetric, 'Athletes metric should be visible').toBeVisible();
     await expect(homePage.evaluationsMetric, 'Evaluations metric should be visible').toBeVisible();
     await expect(homePage.practicePlansMetric, 'Practice plans metric should be visible').toBeVisible();
+  });
+
+  // 74353: Роль Coach не видит контрол переключения организации
+  test('coach does not see the organization switch control', async ({ page }) => {
+    await allure.allureId('74353');
+    const homePage = new HomePage(page);
+
+    // [step 1] Открыть любой экран приложения (Home)
+    await homePage.goto();
+
+    // [step 2] exp в сайдбаре нет контрола организации (как у Athlete); сначала — что Home загружен целиком
+    // (организация подгружается отдельно от меню: одного navHome мало, «нет контрола» могло бы пройти до его появления)
+    await expect(homePage.navHome, 'Sidebar should be loaded').toBeVisible();
+    await expect(homePage.welcomeHeading, 'Home should be loaded').toBeVisible({ timeout: TIMEOUTS.long });
+    await expect(homePage.organizationControl, 'Coach should not have the organization control').toBeHidden();
   });
 });
