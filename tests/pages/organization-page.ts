@@ -64,6 +64,24 @@ export class OrganizationPage extends BasePage {
     await this.waitForLoading();
   }
 
+  /**
+   * Сделать организацию текущей (SysAdmin): Manage organizations → строка по email админа → Open.
+   * Выбор хранится в браузере (в свежем браузере снова основная организация), поэтому возвращать его не нужно.
+   * Возвращает название открытой организации — по нему тест проверяет сайдбар (currentOrganization).
+   */
+  async openOrganization(adminEmail: string): Promise<string> {
+    await this.gotoOrganizationsList();
+    await this.search(adminEmail);
+    const row = this.getOrgRowByEmail(adminEmail);
+    await expect(row).toBeVisible({ timeout: TIMEOUTS.long });
+    const orgName = await this.getOrgNameFromRow(row);
+    await row.getByRole('button', { name: 'Open', exact: true }).click();
+    // Без ожидания Home следующий переход обгоняет применение выбора организации
+    await expect(this.page).toHaveURL(/\/$/, { timeout: TIMEOUTS.long });
+    await this.waitForLoading();
+    return orgName;
+  }
+
   /** Нажать Edit */
   async clickEdit(): Promise<void> {
     await expect(this.editButton).toBeVisible({ timeout: TIMEOUTS.long * 2 });
