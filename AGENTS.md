@@ -44,7 +44,7 @@ npm run test:all 2>&1 > reports\test-output.log         # или npm run test:<�
 - [ ] Утверждение плана пользователем — до этого кода нет
 - [ ] 02 `02-test-step-planner.md` — таблица шагов с методами PO (простой сценарий — утверждается вместе с планом 01)
 - [ ] 03 `03-test-code-writer.md` — код, локальный прогон до PASS
-- [ ] 04 `04-test-review-and-fixes.md` — ревью по `test-review-checklist.md`; без 04 сценарий не завершён
+- [ ] 04 `04-test-review-and-fixes.md` — ревью по `test-review-checklist.md` и сверка шагов кейса с продуктом (правка кейса в TestOps — только с согласия пользователя); без 04 сценарий не завершён
 - [ ] Обновить статус кейса в `PLAN.md`
 
 `05-test-harvester.md` — по желанию пользователя после 04.
