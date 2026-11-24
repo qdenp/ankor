@@ -89,3 +89,37 @@ test.describe('Owner Plan Tests', () => {
     await expect(planPage.prebuiltCheckbox, 'Prebuilt checkbox should not be visible in Edit for non-sysadmin').toBeHidden();
   });
 });
+
+/**
+ * Неудаляемое действие: каждый прогон оставляет у owner копию «<имя> (copy)» (AGENTS §7, §9). Отдельная группа
+ * с retries: 0 — ретрай общей serial-группы повторил бы Duplicate.
+ */
+test.describe('Owner Plan Duplicate', () => {
+  test.describe.configure({ mode: 'serial', retries: 0 });
+
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs('owner');
+  });
+
+  // 72628: Duplicate creates a copy with exact name format
+  test('duplicate creates a copy named with (copy) suffix and keeps the original name', async ({ page }) => {
+    await allure.allureId('72628');
+    const planName = recallEntity<{ name: string }>('owner', 'plan', CREATE_PLAN_TEST).name;
+    const planPage = new PlanPage(page);
+
+    // [step 1] Перейти в Practice Plans > My Plans
+    await planPage.goto();
+    await planPage.search(planName);
+    await expect(planPage.getPlanCard(planName)).toBeVisible({ timeout: TIMEOUTS.long });
+
+    // [step 2] Нажать Duplicate на плане → exp создана копия «<имя> (copy)» (приложение открывает её Edit)
+    const copyPath = await planPage.duplicatePlanFromCard(planName);
+    await expect(planPage.nameInput).toHaveValue(`${planName} (copy)`);
+
+    // [step 3] Проверить оригинальный план → exp копия в списке, имя оригинала не изменилось
+    await planPage.goto();
+    await planPage.search(planName);
+    await expect(planPage.getPlanCardByPath(copyPath), 'New copy should be in My Plans').toBeVisible({ timeout: TIMEOUTS.long });
+    await expect(planPage.getPlanCard(planName), 'Original plan should keep its name').toBeVisible();
+  });
+});
