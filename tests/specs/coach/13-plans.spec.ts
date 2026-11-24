@@ -1,7 +1,7 @@
 import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { PlanPage } from '../../pages/plan-page';
-import { TIMEOUTS } from '../../config';
+import { PLANS, TIMEOUTS } from '../../config';
 import { recallEntity, rememberEntity } from '../../helpers/test-data-store';
 
 /** План создаёт только 71641 (планы не удаляются); 72613 открывает Edit этого же плана */
@@ -125,5 +125,62 @@ test.describe('Coach Plan Tests', () => {
 
     // [step 1.2] exp нет вкладки Org Plans
     await expect(planPage.orgPlansTab, 'Org Plans tab should be hidden for coach').toBeHidden();
+  });
+
+  // 71644: View Plan coach
+  test('coach sees own plans by default and invited plans in Invited', async ({ page }) => {
+    await allure.allureId('71644');
+    const ownPlan = recallEntity<{ name: string }>('coach', 'plan', CREATE_PLAN_TEST).name;
+    const planPage = new PlanPage(page);
+
+    // [step 1] Зайти в Plans → exp есть My Plans, Invited, Prebuilt Plans
+    await planPage.goto();
+    await expect(planPage.myPlansTab).toBeVisible();
+    await expect(planPage.invitedTab).toBeVisible();
+    await expect(planPage.prebuiltTab, 'Prebuilt tab should be visible for coach').toBeVisible();
+
+    // [step 2] exp по умолчанию открыта My Plans, показаны собственные планы (проверяем один план из хранилища — не весь список)
+    await expect(planPage.myPlansTab, 'My Plans should be selected by default').toHaveAttribute('aria-selected', 'true');
+    await planPage.search(ownPlan);
+    await expect(planPage.getPlanCard(ownPlan), 'Own plan should be listed in My Plans').toBeVisible({ timeout: TIMEOUTS.long });
+
+    // [step 3] Зайти в Invited → exp показан приглашённый план (создан tests/setup)
+    await planPage.goToInvited();
+    await planPage.search(PLANS.coachInvited.name);
+    await expect(planPage.getPlanCard(PLANS.coachInvited.name), 'Invited plan should be listed (created by tests/setup)').toBeVisible({ timeout: TIMEOUTS.long });
+  });
+});
+
+/**
+ * Неудаляемое действие: каждый прогон оставляет у coach копию «<имя> (copy)» (AGENTS §7, §9). Отдельная группа
+ * с retries: 0 — ретрай общей serial-группы повторил бы Duplicate.
+ */
+test.describe('Coach Plan Duplicate', () => {
+  test.describe.configure({ mode: 'serial', retries: 0 });
+
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs('coach');
+  });
+
+  // 72628: Duplicate creates a copy with exact name format
+  test('duplicate creates a copy named with (copy) suffix and keeps the original name', async ({ page }) => {
+    await allure.allureId('72628');
+    const planName = recallEntity<{ name: string }>('coach', 'plan', CREATE_PLAN_TEST).name;
+    const planPage = new PlanPage(page);
+
+    // [step 1] Перейти в Practice Plans > My Plans
+    await planPage.goto();
+    await planPage.search(planName);
+    await expect(planPage.getPlanCard(planName)).toBeVisible({ timeout: TIMEOUTS.long });
+
+    // [step 2] Нажать Duplicate на плане → exp создана копия «<имя> (copy)» (приложение открывает её Edit)
+    const copyPath = await planPage.duplicatePlanFromCard(planName);
+    await expect(planPage.nameInput).toHaveValue(`${planName} (copy)`);
+
+    // [step 3] Проверить оригинальный план → exp копия в списке, имя оригинала не изменилось
+    await planPage.goto();
+    await planPage.search(planName);
+    await expect(planPage.getPlanCardByPath(copyPath), 'New copy should be in My Plans').toBeVisible({ timeout: TIMEOUTS.long });
+    await expect(planPage.getPlanCard(planName), 'Original plan should keep its name').toBeVisible();
   });
 });
