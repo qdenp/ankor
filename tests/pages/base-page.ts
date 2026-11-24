@@ -30,6 +30,9 @@ export class BasePage {
   readonly navPlans: Locator;
   readonly navHome: Locator;
 
+  /** Кнопка с названием текущей организации в сайдбаре (только у SysAdmin и пользователей с несколькими организациями) */
+  readonly currentOrganization: Locator;
+
   constructor(page: Page) {
     this.page = page;
 
@@ -64,6 +67,14 @@ export class BasePage {
     this.navPlans = page.getByRole('link', { name: /Plans/i, exact: false });
     // Home есть в меню у любого авторизованного пользователя — признак, что сессия рабочая
     this.navHome = page.getByRole('link', { name: 'Home', exact: true });
+
+    // Сайдбар — единственный navigation с пунктом Home (в списках есть ещё «pagination navigation»).
+    // В нём две кнопки: организация (только текст) и профиль (с абзацами имени и роли)
+    this.currentOrganization = page
+      .getByRole('navigation')
+      .filter({ has: page.getByRole('link', { name: 'Home', exact: true }) })
+      .getByRole('button')
+      .filter({ hasNot: page.getByRole('paragraph') });
   }
 
   /** Переход на корневую страницу приложения */
