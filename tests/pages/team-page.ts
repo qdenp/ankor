@@ -17,12 +17,19 @@ export class TeamPage extends BasePage {
   readonly sportSelect: Locator;
   readonly activeToggle: Locator;
   readonly createButton: Locator;
+  readonly saveButton: Locator;
 
   // Sidebar link
   readonly sidebarLink: Locator;
 
   // Dialog elements
   readonly newTeamHeading: Locator;
+  readonly editTeamHeading: Locator;
+  readonly deleteDialog: Locator;
+
+  // Row actions menu
+  readonly editMenuItem: Locator;
+  readonly deleteMenuItem: Locator;
 
   // Table rows
   readonly teamRows: Locator;
@@ -39,12 +46,19 @@ export class TeamPage extends BasePage {
     this.sportSelect = page.getByRole('combobox', { name: /sport/i });
     this.activeToggle = page.getByRole('switch', { name: /active team/i });
     this.createButton = page.getByRole('button', { name: 'Create' });
+    this.saveButton = page.getByRole('button', { name: 'Save' });
 
     // Sidebar link
     this.sidebarLink = page.getByRole('link', { name: /Teams/i, exact: false });
 
     // Dialog elements
     this.newTeamHeading = page.getByRole('heading', { name: /New Team/i });
+    this.editTeamHeading = page.getByRole('heading', { name: 'Edit Team' });
+    this.deleteDialog = page.getByRole('dialog');
+
+    // Row actions menu
+    this.editMenuItem = page.getByRole('menuitem', { name: 'Edit' });
+    this.deleteMenuItem = page.getByRole('menuitem', { name: 'Delete' });
 
     // Table rows
     this.teamRows = page.getByRole('row');
@@ -89,6 +103,28 @@ export class TeamPage extends BasePage {
     await this.createButton.click();
     await expect(this.newTeamHeading).toBeHidden({ timeout: TIMEOUTS.long });
     // Ждём загрузки страницы списка после создания
+    await this.waitForLoading();
+  }
+
+  /** Переименовать команду: More actions → Edit → новое имя → Save; ждёт возврата к списку */
+  async editTeamName(name: string, newName: string): Promise<void> {
+    await this.getTeamRow(name).getByRole('button', { name: 'More actions' }).click();
+    await this.editMenuItem.click();
+    await expect(this.editTeamHeading).toBeVisible({ timeout: TIMEOUTS.long });
+    await this.nameInput.fill(newName);
+    await this.saveButton.click();
+    await expect(this.editTeamHeading).toBeHidden({ timeout: TIMEOUTS.long });
+    await this.waitForLoading();
+  }
+
+  /** Удалить команду: More actions → Delete → подтверждение в диалоге; ждёт закрытия диалога и перезагрузки списка */
+  async deleteTeam(name: string): Promise<void> {
+    await this.getTeamRow(name).getByRole('button', { name: 'More actions' }).click();
+    await this.deleteMenuItem.click();
+    // Диалог про нужную команду («Delete <имя>?»): имя — подстрока, как и поиск строки
+    await expect(this.deleteDialog).toContainText(name);
+    await this.deleteDialog.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(this.deleteDialog).toBeHidden({ timeout: TIMEOUTS.long });
     await this.waitForLoading();
   }
 

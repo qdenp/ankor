@@ -61,6 +61,19 @@ export class HomePage extends BasePage {
     this.practicePlansMetric = page.getByRole('heading', { name: 'Practice plans', exact: true });
   }
 
+  /** Название карточки статистики (Total Athletes, Shared Plans, …) на Home у Admin/Owner/SysAdmin */
+  getStatLabel(label: string): Locator {
+    return this.page.getByRole('heading', { name: label, level: 6, exact: true });
+  }
+
+  /**
+   * Число карточки статистики. В разметке название (h6) и число (h4) — соседи без общей роли,
+   * поэтому число берётся как h4 рядом с контейнером названия
+   */
+  getStatValue(label: string): Locator {
+    return this.getStatLabel(label).locator('xpath=../following-sibling::h4');
+  }
+
   /** Переход на главную страницу */
   async goto(): Promise<void> {
     await super.goto(PAGES.home);
