@@ -75,6 +75,16 @@ test.describe('Athlete Plan Tests', () => {
 
     await planPage.cancelButton.click();
   });
+
+  /**
+   * TC-71717 View invited plan as athlete — кейс начинается с письма-приглашения, письма не проверяем (AGENTS §10).
+   * TODO(71717): шаги после письма (открыть план из Invited: название, duration, drills и их порядок; редактирование
+   * запрещено — для плана «Athlete Invited Plan» уже есть 72609) можно оформить отдельным тестом, если кейс разрешат сократить.
+   */
+  test('athlete views invited plan opened from the invite email', async () => {
+    await allure.allureId('71717');
+    test.skip(true, 'TODO(71717): case starts from an invite email; emails are not checked (AGENTS §10)');
+  });
 });
 
 /**
@@ -144,5 +154,33 @@ test.describe('Athlete Plan Duplicate', () => {
 
     // [step 1.1] exp нет чекбокса Make this a Prebuilt Plan
     await expect(planPage.prebuiltCheckbox, 'Prebuilt checkbox should not be visible in Edit for athlete').toBeHidden();
+  });
+
+  // 71642: View Plan athlete. В этой группе, после 72631: свой план атлета — копия из 72631 (на чистом CI её ещё нет)
+  test('athlete sees own plans by default, invited plans and Prebuilt plans', async ({ page }) => {
+    await allure.allureId('71642');
+    const ownPlan = recallEntity<{ name: string }>('athlete', 'plan', DUPLICATE_PLAN_TEST).name;
+    const planPage = new PlanPage(page);
+
+    // [step 1] Зайти атлетом в Plans → exp есть My Plans, Invited, Prebuilt
+    await planPage.goto();
+    await expect(planPage.myPlansTab).toBeVisible();
+    await expect(planPage.invitedTab).toBeVisible();
+    await expect(planPage.prebuiltTab).toBeVisible();
+
+    // [step 2] exp по умолчанию открыта My Plans, показаны собственные планы (проверяем один план из хранилища — не весь список)
+    await expect(planPage.myPlansTab, 'My Plans should be selected by default').toHaveAttribute('aria-selected', 'true');
+    await planPage.search(ownPlan);
+    await expect(planPage.getPlanCard(ownPlan), 'Own plan should be listed in My Plans').toBeVisible({ timeout: TIMEOUTS.long });
+
+    // [step 3] Зайти в Invited → exp показан приглашённый план (создан tests/setup)
+    await planPage.goToInvited();
+    await planPage.search(PLANS.athleteInvited.name);
+    await expect(planPage.getPlanCard(PLANS.athleteInvited.name), 'Invited plan should be listed').toBeVisible({ timeout: TIMEOUTS.long });
+
+    // [step 4] Зайти в Prebuilt → exp видны Prebuilt-планы (постоянный план из tests/setup)
+    await planPage.goToPrebuilt();
+    await planPage.search(PLANS.prebuilt.name);
+    await expect(planPage.getPlanCard(PLANS.prebuilt.name), 'Prebuilt plan should be listed').toBeVisible({ timeout: TIMEOUTS.long });
   });
 });
