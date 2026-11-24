@@ -1,6 +1,7 @@
 import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { TeamPage } from '../../pages/team-page';
+import { TIMEOUTS } from '../../config';
 
 /**
  * 08 — Teams (пункт меню Teams).
@@ -20,13 +21,25 @@ test.describe('Owner Team Tests', () => {
 
     // Создаём команду
     const teamName = `Test Team ${Date.now()}`;
-    await teamPage.createTeam({
-      name: teamName,
-      active: true,
-    });
+    let teamMayExist = false;
+    try {
+      teamMayExist = true;
+      await teamPage.createTeam({
+        name: teamName,
+        active: true,
+      });
 
-    // Проверяем, что команда создалась и отображается в таблице
-    await teamPage.search(teamName);
-    await expect(teamPage.getTeamRow(teamName)).toBeVisible();
+      // Проверяем, что команда создалась и отображается в таблице
+      await teamPage.search(teamName);
+      await expect(teamPage.getTeamRow(teamName)).toBeVisible();
+    } finally {
+      // Команды удаляются в интерфейсе (AGENTS §9): тест убирает за собой, иначе каждый прогон копит «Test Team»
+      if (teamMayExist) {
+        await teamPage.goto();
+        await teamPage.search(teamName);
+        await expect(teamPage.getTeamRow(teamName), 'Cleanup: the created team should exist').toBeVisible({ timeout: TIMEOUTS.long });
+        await teamPage.deleteTeam(teamName);
+      }
+    }
   });
 });
