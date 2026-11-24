@@ -1,7 +1,8 @@
 import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { OrganizationPage } from '../../pages/organization-page';
-import { ORGANIZATIONS, TIMEOUTS } from '../../config';
+import { HomePage } from '../../pages/home-page';
+import { CREDENTIALS, ORGANIZATIONS, TIMEOUTS } from '../../config';
 
 /**
  * 04 — Organization (пункт меню Organizations).
@@ -108,5 +109,49 @@ test.describe('SysAdmin Organization Tests', () => {
     await orgPage.clickEditOnRow(revertedOrgRow);
     await expect(orgPage.nameInput, 'Name input should be editable').toBeEditable();
     await expect(orgPage.nameInput, 'Name input should show original name').toHaveValue(originalName);
+  });
+
+  // 74607: Sysadmin see all organization — переключение организации через плашку и список Manage organizations
+  test('sysadmin switches the current organization through Manage organizations', async ({ page }) => {
+    await allure.allureId('74607');
+    const homePage = new HomePage(page);
+    const orgPage = new OrganizationPage(page);
+
+    // [step 1] Зайти сис-админом → exp у сисадмина есть плашка с текущей организацией
+    await homePage.goto();
+    await expect(orgPage.currentOrganization, 'Sidebar should show the current organization').toBeVisible();
+
+    // [step 2] Нажать на плашку → exp переход на Manage organizations
+    await orgPage.openManageOrganizationsFromSidebar();
+    await expect(orgPage.manageHeading).toBeVisible();
+
+    // [step 3] Нажать Open на организации → exp переход на Home этой организации (в сайдбаре её название)
+    const firstOrg = await orgPage.openOrganizationInList(CREDENTIALS.owner.email);
+    await expect(orgPage.currentOrganization, 'Sidebar should show the opened organization').toHaveText(firstOrg);
+
+    // [step 4] Зайти на другую организацию → exp переход на Home другой организации
+    await orgPage.openManageOrganizationsFromSidebar();
+    await expect(orgPage.manageHeading).toBeVisible();
+    const secondOrg = await orgPage.openOrganizationInList(ORGANIZATIONS.sysadminEdit.adminEmail);
+    expect(secondOrg, 'Second opened organization should differ from the first').not.toBe(firstOrg);
+    await expect(orgPage.currentOrganization, 'Sidebar should show the second organization').toHaveText(secondOrg);
+  });
+
+  // 74574: Sys admin не видит контрол переключения организации (как у Athlete)
+  test('sysadmin has no dropdown organization switcher, only the Manage organizations list', async ({ page }) => {
+    await allure.allureId('74574');
+    const homePage = new HomePage(page);
+    const orgPage = new OrganizationPage(page);
+
+    // [step 1] Открыть любой экран, проверить сайдбар
+    await homePage.goto();
+    await expect(orgPage.currentOrganization).toBeVisible();
+
+    // [step 1.1] exp контрола переключения (выпадающий список при наведении/клике, как у Athlete) нет.
+    // Проверяется косвенно: будь выпадающий список, клик по плашке открыл бы его, а не перешёл бы на Manage organizations.
+    // Прямая проверка «меню нет» после hover была бы пустой: у hover нет сигнала завершения, а toBeHidden проходит сразу
+    await orgPage.currentOrganization.hover();
+    await orgPage.openManageOrganizationsFromSidebar();
+    await expect(orgPage.manageHeading, 'Click on the organization plate should open the Manage organizations list').toBeVisible();
   });
 });
