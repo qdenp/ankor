@@ -133,7 +133,7 @@
 | 70940 | Невалидный формат email | ✅ | owner/01-signin.spec.ts |
 | 70941 | Неверный  пароль | ✅ | owner/01-signin.spec.ts |
 | 70942 | Несуществующий имайл | ✅ | owner/01-signin.spec.ts |
-| 70943 | ⭐ Forgot password | ⏭️ | owner/01-signin.spec.ts — тест написан, пропущен: не проверен до конца, лимит писем Supabase («email rate limit exceeded») |
+| 70943 | ⭐ Forgot password | ⏭️ | owner/01-signin.spec.ts — тест написан; при лимите писем Supabase («email rate limit exceeded») сам помечается пропущенным; шаги после письма ещё не проверены |
 | 70944 | ⭐ Forgot password несуществующий юзер | ❌ |  |
 | 70977 | ⭐ Athlete по join-коду без email родителя | ❌ |  |
 | 70979 | ⭐ Athlete по join-коду с email родителя | ❌ |  |
