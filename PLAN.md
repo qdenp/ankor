@@ -16,12 +16,12 @@
 - Athlete: 71149 (coach создаёт атлета; деактивировать в `afterAll`);
 - Easy join: 71847.
 
-**⭐ с блокерами:** письма — 70943, 70944, 71564, 71565, 71606, Notification / email (8), Easy Join-регистрации 70977, 70979, 71047, 70980, 71182, 71426; Submit — 72667; второй owner — 73162; 71215 — существующий родитель; остальные — в таблице ниже.
+**⭐ с блокерами:** письма (помощник `mailbox.ts` готов, пилот 71830) — 70943, 70944, 71564, 71565, 71606, Notification / email (8), Easy Join-регистрации 70977, 70979, 71047, 70980, 71182, 71426; Submit — 72667; второй owner — 73162; 71215 — существующий родитель; остальные — в таблице ниже.
 
 | Кейс | Сейчас | Чего не хватает | Что нужно |
 |---|---|---|---|
-| 70943 ⭐ Forgot password | ⏭️ `owner/01-signin` | ввести email, отправить запрос, проверить сообщение | **решение пользователя:** сначала придумать, как получать письма-уведомления в тестах |
-| 70944 ⭐ Forgot password несуществующий юзер | ❌ | тот же экран, что 70943 | отложен вместе с 70943 (решение пользователя) |
+| 70943 ⭐ Forgot password | ⏭️ `owner/01-signin` | тест написан (запрос, письмо Supabase, смена пароля, вход), но не проверен после запроса письма | лимит встроенной почты Supabase («email rate limit exceeded»): повторить прогон позже, не чаще пары раз в час; помощник `tests/helpers/mailbox.ts` проверен на 71830. Сброс пароля — одной ролью (решение пользователя) |
+| 70944 ⭐ Forgot password несуществующий юзер | ❌ | тот же экран, что 70943; письмо не должно прийти (`findEmails` после выдержки) | тот же лимит Supabase; адрес `mailAddress('unregistered-<stamp>')` |
 | 72684 ⭐ Create/edit drill: fields, role permissions, Visibility | ⏭️ `owner/10-drills` | шаги ролей: SysAdmin — выбор Visibility при создании и смена на Edit; Owner не правит Public-дрилл | шаги SysAdmin — тестом в `sysadmin/`; Public-дрилл на стенде |
 | 71716 ⭐ Invite multiple user to plan by coach | ⏭️ `sysadmin/13-plans` | перенести в `coach/13-plans`: выбрать 5–10 пользователей, Send invites, сообщение «Invites saved. Emails sent: N» | **решение пользователя:** кому уходят реальные приглашения (письма) |
 | 70897 ⭐ Успешная регистрация организации Lacrosse | ⏭️ `owner/01-signin` | полная регистрация через `/org-signup` (`OrgSignUpPage` уже есть) | каждая регистрация — неудаляемая организация и админ; согласовать частоту |
@@ -32,11 +32,11 @@
 
 | Feature | Кейсов | ✅ | ⏭️ | ❌ |
 |---|---|---|---|---|
-| Ankor - 1 version | 179 | 76 | 5 | 98 |
+| Ankor - 1 version | 179 | 77 | 5 | 97 |
 | 2 version | 52 | 6 | 0 | 46 |
 | (автоматический кейс) | 1 | 1 | 0 | 0 |
-| **Всего** | **232** | **83** | **5** | **144** |
-| ⭐ Основная регрессия | 90 | 61 | 5 | 24 |
+| **Всего** | **232** | **84** | **5** | **143** |
+| ⭐ Основная регрессия | 90 | 62 | 5 | 23 |
 
 ## Ankor - 1 version
 
@@ -133,7 +133,7 @@
 | 70940 | Невалидный формат email | ✅ | owner/01-signin.spec.ts |
 | 70941 | Неверный  пароль | ✅ | owner/01-signin.spec.ts |
 | 70942 | Несуществующий имайл | ✅ | owner/01-signin.spec.ts |
-| 70943 | ⭐ Forgot password | ⏭️ | owner/01-signin.spec.ts — пропущен: covers only navigation; request submission and confirmation are not checked yet |
+| 70943 | ⭐ Forgot password | ⏭️ | owner/01-signin.spec.ts — тест написан, пропущен: не проверен до конца, лимит писем Supabase («email rate limit exceeded») |
 | 70944 | ⭐ Forgot password несуществующий юзер | ❌ |  |
 | 70977 | ⭐ Athlete по join-коду без email родителя | ❌ |  |
 | 70979 | ⭐ Athlete по join-коду с email родителя | ❌ |  |
@@ -157,7 +157,7 @@
 | 72065 | ⭐ Deactivate | ✅ | owner/15-manage-users.spec.ts |
 | 74184 | ⭐ Edit email | ✅ | owner/15-manage-users.spec.ts |
 
-### Notification / email (0/8)
+### Notification / email (1/8)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
@@ -167,7 +167,7 @@
 | 71827 | ⭐ Shared practice plans | ❌ |  |
 | 71828 | ⭐ welcome email | ❌ |  |
 | 71829 | ⭐ Evaluation reports | ❌ |  |
-| 71830 | ⭐ shared plan | ❌ |  |
+| 71830 | ⭐ shared plan | ✅ | owner/13-plans.spec.ts |
 | 71831 | ⭐ Forgot email | ❌ |  |
 
 ### Organization Profile (4/4)

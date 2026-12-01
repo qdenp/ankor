@@ -283,6 +283,8 @@ test.describe('Bootstrap test stand', () => {
     await ensureRole(page, PEOPLE.admin, 'Admin');
     await ensureCoach(page, PEOPLE.logoutAdmin);
     await ensureRole(page, PEOPLE.logoutAdmin, 'Admin');
+    // Для проверки писем восстановления пароля (70943): отдельный аккаунт, чтобы смена пароля не задела роли тестов
+    await ensureCoach(page, PEOPLE.forgotPasswordUser);
   });
 
   test('second team athlete with one report and a parent of athletes from two teams', async ({ page }) => {

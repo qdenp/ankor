@@ -1,8 +1,11 @@
 import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { PlanPage } from '../../pages/plan-page';
-import { TIMEOUTS } from '../../config';
+import { PEOPLE, PLANS, TIMEOUTS } from '../../config';
 import { recallEntity, rememberEntity } from '../../helpers/test-data-store';
+import { createTempCoach, newTempCoach } from '../../helpers/create-temp-coach';
+import { deactivateUserIfActive } from '../../helpers/deactivate-user';
+import { findLink, waitForEmail } from '../../helpers/mailbox';
 
 /** План создаёт только 72600 (планы не удаляются); 72613 открывает Edit этого же плана */
 const CREATE_PLAN_TEST = 'should create plan and see in My Plans';
@@ -121,5 +124,38 @@ test.describe('Owner Plan Duplicate', () => {
     await planPage.search(planName);
     await expect(planPage.getPlanCardByPath(copyPath), 'New copy should be in My Plans').toBeVisible({ timeout: TIMEOUTS.long });
     await expect(planPage.getPlanCard(planName), 'Original plan should keep its name').toBeVisible();
+  });
+});
+
+/**
+ * 71830: письмо тому, с кем поделились планом. Приглашать нужно того, кого в план ещё не приглашали (повторное приглашение
+ * письма не шлёт), а план неудаляем — поэтому приглашается свежий временный коуч, а не постоянный аккаунт.
+ * Без ретраев: создаётся пользователь и уходят письма; коуч деактивируется в finally.
+ */
+test.describe('Owner Plan Invitation Email', () => {
+  test.describe.configure({ retries: 0, timeout: TIMEOUTS.long * 4 });
+
+  test('invitee gets an email that the plan is shared with a link to it', async ({ page, browser, baseURL, loginAs }) => {
+    await allure.allureId('71830');
+    const invitee = newTempCoach();
+
+    try {
+      await createTempCoach(browser, baseURL, invitee);
+      await loginAs('owner');
+      const planPage = new PlanPage(page);
+      await planPage.goto();
+      await planPage.search(PLANS.athleteInvited.name);
+      await planPage.viewPlan(PLANS.athleteInvited.name);
+
+      const sharedAt = new Date();
+      await planPage.inviteUser(invitee.fullName);
+
+      // Письмо приглашённому: тема, кто и каким планом поделился, ссылка на план
+      const mail = await waitForEmail({ to: invitee.email, since: sharedAt, subject: "You've been invited to a practice plan" });
+      expect(mail.text).toContain(`${PEOPLE.owner.name} shared the practice plan "${PLANS.athleteInvited.name}" with you`);
+      expect(findLink(mail, '/practice-plans/'), 'The link should lead to the plan on the stand').toContain(baseURL!);
+    } finally {
+      await deactivateUserIfActive(browser, baseURL, invitee.emailKey);
+    }
   });
 });
