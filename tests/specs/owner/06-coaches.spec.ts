@@ -1,7 +1,7 @@
 import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { CoachPage } from '../../pages/coach-page';
-import { CREDENTIALS, TIMEOUTS } from '../../config';
+import { CREDENTIALS, TIMEOUTS, tempEmail } from '../../config';
 import { forgetEntity, recallEntity, rememberEntity } from '../../helpers/test-data-store';
 import { deactivateCreatedUser } from '../../helpers/deactivate-user';
 
@@ -41,7 +41,7 @@ test.describe('Owner Coach Tests', () => {
     await allure.allureId('71990');
     const coachPage = new CoachPage(page);
     const stamp = Date.now();
-    const coach = { firstName: `Coach${stamp}`, fullName: `Coach${stamp} Auto`, email: `dtimokhin+temp-coach-${stamp}@aexsoft.com` }; // +temp- — маркер для чистки (AGENTS.md §9)
+    const coach = { firstName: `Coach${stamp}`, fullName: `Coach${stamp} Auto`, email: tempEmail('coach', stamp) }; // +temp- — маркер для чистки (AGENTS.md §9)
 
     // [step 1]
     await coachPage.goto();

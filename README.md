@@ -14,8 +14,11 @@ npx playwright install chromium # браузер для тестов
 ```
 
 **Учётные данные.** Скопируйте `.env.example` в **`.env.d333afta2q6llv`** (именно это имя читает `tests/config.ts`)
-и заполните email/пароли пяти тестовых пользователей. Значения передаются лично, в git не коммитятся
-(`.env.*` в `.gitignore`).
+и заполните: адрес тестового ящика Gmail, общий пароль тестовых аккаунтов и сисадмина. Все остальные аккаунты —
+plus-адреса ящика, задавать их не нужно. Значения передаются лично, в git не коммитятся (`.env.*` в `.gitignore`).
+
+**Новый стенд или новый ящик:** аккаунты и данные, на которых держатся тесты, создаёт `npm run stand:bootstrap`
+(идемпотентно) — см. [docs/stand-bootstrap.md](docs/stand-bootstrap.md).
 
 **Проверка, что всё настроено:**
 
@@ -45,7 +48,7 @@ Workflow [.github/workflows/playwrightMain.yml](.github/workflows/playwrightMain
 Actions → «E2E tests» → Run workflow (можно выбрать роли). Каждый прогон создаёт данные на общем стенде,
 поэтому на push и PR он не срабатывает; два прогона одновременно не запускаются.
 
-- Учётные данные тестовых пользователей — в GitHub Secrets (`ANKOR_OWNER_EMAIL`, `ANKOR_OWNER_PASSWORD`, … для всех пяти ролей).
+- Учётные данные — в GitHub Secrets: `ANKOR_MAIL_ADDRESS`, `ANKOR_TEST_PASSWORD`, `ANKOR_SYSADMIN_EMAIL`, `ANKOR_SYSADMIN_PASSWORD`.
 - С секретом `ALLURE_TOKEN` результаты уходят в Allure TestOps (проект 366). Без него тесты идут без выгрузки.
 - Логи ролей, трейсы упавших тестов и результаты Allure — в артефактах запуска.
 
@@ -56,7 +59,7 @@ tests/
 ├── config.ts        # роли, таймауты, адреса страниц; читает .env.d333afta2q6llv
 ├── fixtures.ts      # loginAs(role) — вход по API Supabase, logout()
 ├── pages/           # Page Objects — все локаторы и действия
-├── setup/           # подготовка данных для нового стенда: npm run test:setup (не входит в test:all и CI)
+├── setup/           # bootstrap-stand — данные стенда (npm run stand:bootstrap); служебная чистка (не входят в test:all и CI)
 └── specs/<роль>/    # тесты; папка = Playwright-проект = роль
 ```
 
@@ -75,7 +78,7 @@ tests/
 - **Удалить можно только Teams и черновики оценок (In Progress).** Пользователей — только деактивировать
   (Manage Users), отчёты Evaluation Reports интерфейс удалить не даёт. Всё, что тест создал, остаётся на стенде.
   Поэтому записи создаёт только тест, который проверяет само создание; остальные переиспользуют существующие.
-- **Не меняйте основных пользователей из `.env`** (имя, email, связи): на них держатся тесты ролей.
+- **Не меняйте постоянных пользователей стенда** (`PEOPLE` в `tests/config.ts`: имя, email, связи): на них держатся тесты ролей.
 
 ## Документы проекта
 

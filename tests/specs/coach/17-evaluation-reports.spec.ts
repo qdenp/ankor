@@ -15,7 +15,7 @@ test.describe('Coach Evaluation Reports', () => {
 
   /**
    * 71603 Coach/Administrator/Owner видят все завершённые отчёты организации (тот же кейс — owner/17).
-   * «Все» — видны отчёты разных атлетов: новые — Athlete Last, самые старые (последняя страница) — Athlete User.
+   * «Все» — видны отчёты разных атлетов: новые — Evaluated Athlete, самые старые (последняя страница) — Autotest Athlete.
    * У coach свой адрес страницы (/reports/coach-evaluation-reports) — переход через меню.
    */
   test('coach sees evaluation reports of all athletes of the organization', async ({ page }) => {

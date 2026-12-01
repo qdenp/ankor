@@ -224,8 +224,8 @@ export class PlanPage extends BasePage {
     await this.inviteUsers();
     await expect(this.inviteDialog).toBeVisible();
     await this.inviteSearchInput.fill(userName);
-    // Имя в строке пользователя — отдельный абзац ("Athlete User"): точное совпадение,
-    // иначе подстрока совпала бы и с "Athlete User2"
+    // Имя в строке пользователя — отдельный абзац ("Autotest Athlete"): точное совпадение,
+    // иначе подстрока совпала бы и с "Autotest Athlete2"
     // Локатор в has ищется внутри строки, поэтому строится от page, а не от диалога
     await this.inviteUserOptions.filter({ has: this.page.getByText(userName, { exact: true }) }).click();
     await expect(this.sendInvitesButton).toBeEnabled();

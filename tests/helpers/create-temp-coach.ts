@@ -1,7 +1,7 @@
 import { expect, type Browser } from '@playwright/test';
 import { SignInPage } from '../pages/sign-in-page';
 import { CoachPage } from '../pages/coach-page';
-import { CREDENTIALS, TIMEOUTS } from '../config';
+import { CREDENTIALS, TIMEOUTS, tempEmail } from '../config';
 
 /** Временный коуч для тестов Manage Users: email с маркером +temp- (AGENTS §9), уникальные имя и телефон */
 export type TempCoach = {
@@ -27,7 +27,7 @@ export function newTempCoach(): TempCoach {
     firstName: `Manage${stamp}`,
     lastName: 'Users',
     fullName: `Manage${stamp} Users`,
-    email: `dtimokhin+temp-coach-${stamp}@aexsoft.com`,
+    email: tempEmail('coach', stamp),
     phone: `555-${String(stamp).slice(-7)}`,
     // Общий пароль тестовых аккаунтов — из .env, не из кода (AGENTS §5)
     password: CREDENTIALS.coach.password,

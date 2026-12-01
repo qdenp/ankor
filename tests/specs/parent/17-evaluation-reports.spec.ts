@@ -11,8 +11,8 @@ test.describe('Parent Evaluation Reports', () => {
   test.describe.configure({ mode: 'serial' });
 
   /**
-   * 71602 Parent видит отчёты привязанных к нему атлетов (родитель роли parent — ребёнок Athlete User).
-   * Чужих нет — первой страницы достаточно: самые новые отчёты организации — Athlete Last.
+   * 71602 Parent видит отчёты привязанных к нему атлетов (родитель роли parent — ребёнок Autotest Athlete).
+   * Чужих нет — первой страницы достаточно: самые новые отчёты организации — Evaluated Athlete.
    */
   test('parent sees only reports of own athletes', async ({ page, loginAs }) => {
     await allure.allureId('71602');
@@ -30,7 +30,7 @@ test.describe('Parent Evaluation Reports', () => {
 
   /**
    * 71604 Родитель нескольких атлетов из разных команд переходит к отчётам каждого ребёнка.
-   * Parent Multi (дети Athlete Last, Team01, и Athlete Second, Team02) создаётся tests/setup один раз;
+   * Multi Parent (дети Evaluated Athlete, Autotest Team Evaluated, и Second Athlete, Autotest Team B) создаётся tests/setup один раз;
    * это не роль — вход формой в отдельном контексте (AGENTS §8).
    */
   test('parent of several athletes opens the report of each child', async ({ browser, baseURL }) => {
@@ -45,10 +45,10 @@ test.describe('Parent Evaluation Reports', () => {
       await signInPage.goto();
       // Пароль у всех тестовых аккаунтов один (AGENTS §5)
       await signInPage.login(MULTI_CHILD_PARENT.email, CREDENTIALS.parent.password);
-      await expect(evaluationPage.navHome, 'Parent Multi should be logged in (created by tests/setup)').toBeVisible({ timeout: TIMEOUTS.long });
+      await expect(evaluationPage.navHome, 'Multi Parent should be logged in (created by tests/setup)').toBeVisible({ timeout: TIMEOUTS.long });
 
-      // [step 1] В списке только отчёты детей этого родителя. Чужие отчёты в организации — только Athlete User,
-      // самые старые, поэтому проверяем и первую, и последнюю страницу (на первой — одни отчёты Athlete Last)
+      // [step 1] В списке только отчёты детей этого родителя. Чужие отчёты в организации — только Autotest Athlete,
+      // самые старые, поэтому проверяем и первую, и последнюю страницу (на первой — одни отчёты Evaluated Athlete)
       await evaluationPage.gotoReports();
       await expect(evaluationPage.getReportCardsOfAthlete(EVALUATED_ATHLETE.name).first()).toBeVisible({ timeout: TIMEOUTS.long });
       await expect(

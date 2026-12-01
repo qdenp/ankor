@@ -3,11 +3,14 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../../fixtures';
 import { EvaluationPage } from '../../pages/evaluation-page';
 import { SignInPage } from '../../pages/sign-in-page';
-import { EVALUATED_ATHLETE, TIMEOUTS } from '../../config';
+import { EVALUATED_ATHLETE, STAND, TIMEOUTS } from '../../config';
 import { recallEntity, rememberEntity } from '../../helpers/test-data-store';
 
-const TEMPLATE_NAME = '!Default Template for Evaluation';
-const TEAM_NAME = 'Team01';
+// Данные стенда (bootstrap): шаблон с одной категорией и четырьмя навыками, команда оцениваемого атлета
+const TEMPLATE_NAME = STAND.evaluationTemplate.name;
+const TEAM_NAME = STAND.teams.evaluated;
+const CATEGORY = STAND.evaluationTemplate.category;
+const [SKILL1, SKILL2, SKILL3, SKILL4] = STAND.evaluationTemplate.skills;
 
 /** Создать черновик оценки (In Progress) с оценкой категории и вернуться в список. Черновики удаляет afterEach. */
 async function createDraft(evaluationPage: EvaluationPage, skillName: string, rating: number): Promise<void> {
@@ -67,7 +70,7 @@ test.describe('Owner Evaluation Tests', () => {
     await allure.allureId('71460');
     const evaluationPage = new EvaluationPage(page);
 
-    await createDraft(evaluationPage, 'Skill1', 3);
+    await createDraft(evaluationPage, SKILL1, 3);
 
     await expect(evaluationPage.tableRows.filter({ hasText: 'In Progress' }).first()).toBeVisible({ timeout: TIMEOUTS.long });
   });
@@ -81,7 +84,7 @@ test.describe('Owner Evaluation Tests', () => {
     await allure.allureId('71561');
     const evaluationPage = new EvaluationPage(page);
 
-    await createDraft(evaluationPage, 'Skill1', 3);
+    await createDraft(evaluationPage, SKILL1, 3);
 
     // [step 2.1]
     const header = evaluationPage.tableRows.first();
@@ -111,10 +114,10 @@ test.describe('Owner Evaluation Tests', () => {
     await evaluationPage.clickNewEvaluation();
     await evaluationPage.selectScorecardTemplate(TEMPLATE_NAME);
     await evaluationPage.selectTeam(TEAM_NAME);
-    await evaluationPage.addSkill('Skill2');
+    await evaluationPage.addSkill(SKILL2);
 
     // Click on rating cell "—" → becomes number input
-    const categoryCell = evaluationPage.getCategoryRatingCell('Category1');
+    const categoryCell = evaluationPage.getCategoryRatingCell(CATEGORY);
     await expect(categoryCell).toBeVisible();
     await categoryCell.click();
 
@@ -140,7 +143,7 @@ test.describe('Owner Evaluation Tests', () => {
   test('should handle rating below 3 with sub-skills', async ({ page }) => {
     await allure.allureId('71494');
     const evaluationPage = new EvaluationPage(page);
-    const skillName = 'Skill3';
+    const skillName = SKILL3;
 
     await evaluationPage.goto();
     await evaluationPage.clickNewEvaluation();
@@ -172,7 +175,7 @@ test.describe('Owner Evaluation Tests', () => {
     await allure.allureId('71567');
     const evaluationPage = new EvaluationPage(page);
 
-    await createDraft(evaluationPage, 'Skill2', 4);
+    await createDraft(evaluationPage, SKILL2, 4);
 
     // [step 2]
     await evaluationPage.openNewestDraftView();
@@ -181,7 +184,7 @@ test.describe('Owner Evaluation Tests', () => {
     await expect(evaluationPage.athletesEvaluatedHeading).toBeVisible();
     await expect(evaluationPage.editEvaluationButton).toBeVisible();
     await expect(evaluationPage.backLink).toBeVisible();
-    await expect(evaluationPage.getCategoryRow('Category1')).toContainText('4');
+    await expect(evaluationPage.getCategoryRow(CATEGORY)).toContainText('4');
 
     // [step 4]
     await evaluationPage.backToList();
@@ -197,9 +200,9 @@ test.describe('Owner Evaluation Tests', () => {
   test('should not keep unsaved edits and keep saved edits of a draft evaluation', async ({ page }) => {
     await allure.allureId('71600');
     const evaluationPage = new EvaluationPage(page);
-    const category = 'Category1';
+    const category = CATEGORY;
 
-    await createDraft(evaluationPage, 'Skill2', 4);
+    await createDraft(evaluationPage, SKILL2, 4);
 
     // [step 2-4]
     await evaluationPage.openNewestDraftEdit();
@@ -237,7 +240,7 @@ test.describe('Owner Evaluation Tests', () => {
     await evaluationPage.clickNewEvaluation();
     await evaluationPage.selectScorecardTemplate(TEMPLATE_NAME);
     await evaluationPage.selectTeam(TEAM_NAME);
-    await evaluationPage.addSkill('Skill4');
+    await evaluationPage.addSkill(SKILL4);
     await evaluationPage.rateCategory(4);
     await evaluationPage.waitForSubmitEnabled();
 
@@ -260,7 +263,7 @@ test.describe('Owner Evaluation Tests', () => {
     const evaluationPage = new EvaluationPage(page);
 
     await evaluationPage.openReport(reportUrl);
-    for (const subskill of ['Skill1', 'Skill2', 'Skill3', 'Skill4']) {
+    for (const subskill of STAND.evaluationTemplate.skills) {
       await expect(evaluationPage.reportContent, `${subskill} should have the category rating 4.0`).toContainText(new RegExp(`${subskill}\\s*4\\.0`));
     }
   });
@@ -289,7 +292,7 @@ test.describe('Owner Evaluation Workout', () => {
   test('should generate a personalized workout after submit with a rating below 3', async ({ page, browser, baseURL }) => {
     await allure.allureId('71563');
     const evaluationPage = new EvaluationPage(page);
-    const skillName = 'Skill3';
+    const skillName = SKILL3;
     // Данные атлета — до Submit: без ANKOR_EVAL_ATHLETE_* тест падает раньше, чем создаст неудаляемый отчёт
     const athlete = { email: EVALUATED_ATHLETE.email, password: EVALUATED_ATHLETE.password };
 
