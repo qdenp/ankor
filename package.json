@@ -20,7 +20,9 @@
     "pretest:parent": "npm run typecheck && node scripts/clean-results.mjs",
     "pretest:athlete": "npm run typecheck && node scripts/clean-results.mjs",
     "pretest:setup": "npm run typecheck && node scripts/clean-results.mjs",
-    "pretest:all": "npm run typecheck && node scripts/clean-results.mjs"
+    "pretest:all": "npm run typecheck && node scripts/clean-results.mjs",
+    "stand:bootstrap": "playwright test --project=setup --workers 1 tests/setup/bootstrap-stand.spec.ts",
+    "prestand:bootstrap": "npm run typecheck"
   },
   "keywords": [],
   "author": "",

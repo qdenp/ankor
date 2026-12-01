@@ -15,8 +15,8 @@ test.describe('Owner Evaluation Reports', () => {
 
   /**
    * 71603 Coach/Administrator/Owner видят все завершённые отчёты организации (тот же кейс — coach/17).
-   * «Все» — видны отчёты разных атлетов: самые новые — Athlete Last (их отправляет owner/12-evaluations),
-   * самые старые (последняя страница) — Athlete User. Поиска и фильтра по атлету на странице нет.
+   * «Все» — видны отчёты разных атлетов: самые новые — Evaluated Athlete (их отправляет owner/12-evaluations),
+   * самые старые (последняя страница) — Autotest Athlete. Поиска и фильтра по атлету на странице нет.
    */
   test('owner sees evaluation reports of all athletes of the organization', async ({ page }) => {
     await allure.allureId('71603');

@@ -1,6 +1,6 @@
 import { Page, Locator, expect } from '@playwright/test';
 import { BasePage } from './base-page';
-import { TIMEOUTS } from '../config';
+import { STAND, TIMEOUTS } from '../config';
 
 /**
  * Page Object для страницы Evaluations и Evaluation Reports.
@@ -98,18 +98,19 @@ export class EvaluationPage extends BasePage {
     this.scorecardTemplateSelect = page.getByRole('combobox', { name: 'Scorecard template' });
     this.filterByTeamSelect = page.getByRole('combobox', { name: 'Filter by team' });
     this.filterByPositionSelect = page.getByRole('combobox', { name: 'Filter by position' });
-    this.athletesToEvaluateChip = page.getByRole('button', { name: /Athlete User|athlete/i });
+    // Любой атлет выбранной команды: в команде их несколько («Autotest Athlete», «Evaluated Athlete»), поэтому .first()
+    this.athletesToEvaluateChip = page.getByRole('button', { name: /athlete/i }).first();
     this.addSkillButton = page.getByRole('button', { name: 'Add focus skill' }).or(
       page.getByRole('button', { name: 'Add +' })
     );
 
     // Subskills popup
-    this.subskillsPopup = page.getByRole('dialog', { name: 'Rate subskills for Category1' }).or(
+    this.subskillsPopup = page.getByRole('dialog', { name: `Rate subskills for ${STAND.evaluationTemplate.category}` }).or(
       page.getByRole('dialog', { name: 'Select 1-3 skills' }).or(
         page.getByRole('dialog', { name: /Rate subskills/i })
       )
     );
-    this.subskillsPopupTitle = page.getByRole('heading', { name: 'Rate subskills for Category1' }).or(
+    this.subskillsPopupTitle = page.getByRole('heading', { name: `Rate subskills for ${STAND.evaluationTemplate.category}` }).or(
       page.getByRole('heading', { name: 'Select 1-3 skills' }).or(
         page.getByRole('heading', { name: /Rate subskills/i })
       )
@@ -138,7 +139,7 @@ export class EvaluationPage extends BasePage {
     // "1-10 of 72 evaluations"; при ≤10 записях (одна страница) подписи нет
     this.paginationSummary = page.getByText(/of \d+ evaluations/);
     this.deleteMenuItem = page.getByRole('menuitem', { name: 'Delete' });
-    // Диалог подтверждения: "Delete Team01? This action cannot be undone." [Cancel] [Delete]
+    // Диалог подтверждения: "Delete Autotest Team Evaluated? This action cannot be undone." [Cancel] [Delete]
     this.deleteDialog = page.getByRole('dialog');
     this.confirmDeleteButton = this.deleteDialog.getByRole('button', { name: 'Delete', exact: true });
 
@@ -308,8 +309,14 @@ export class EvaluationPage extends BasePage {
     return this.reportContent.getByText(athleteName, { exact: true });
   }
 
-  /** Перейти на последнюю страницу списка отчётов (самые старые) */
+  /**
+   * Перейти на последнюю страницу списка отчётов (самые старые). Пока отчётов меньше одной страницы, пагинации нет:
+   * последняя страница — текущая. Карточки и пагинация рисуются вместе, поэтому после появления карточек кнопок страниц
+   * можно не ждать
+   */
   async goToLastReportsPage(): Promise<void> {
+    await expect(this.reportCards.first()).toBeVisible({ timeout: TIMEOUTS.long });
+    if ((await this.reportPageButtons.count()) === 0) return;
     const last = this.reportPageButtons.last();
     const lastNumber = (await last.innerText()).trim();
     await last.click();
@@ -318,7 +325,7 @@ export class EvaluationPage extends BasePage {
 
   /**
    * Открыть самый новый отчёт атлета: листает страницы, пока не найдёт его карточку.
-   * Нужен, когда отчёты атлета уезжают с первой страницы (у Athlete Second один отчёт, а Athlete Last
+   * Нужен, когда отчёты атлета уезжают с первой страницы (у Second Athlete один отчёт, а Evaluated Athlete
    * получает два новых каждый прогон).
    */
   async openReportOfAthlete(athleteName: string): Promise<void> {

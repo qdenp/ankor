@@ -85,6 +85,11 @@ export class ManageUsersPage extends BasePage {
     return this.page.getByText(text, { exact: true });
   }
 
+  /** Ячейка роли в строке пользователя: точное совпадение, иначе «Owner» нашлось бы и в имени «Logout Admin» */
+  getRoleCell(row: Locator, role: string): Locator {
+    return row.getByRole('gridcell', { name: role, exact: true });
+  }
+
   async goto(): Promise<void> {
     await this.page.goto('/settings/users');
     await expect(this.heading).toBeVisible({ timeout: TIMEOUTS.long });

@@ -10,17 +10,13 @@ dotenv.config({ path: '.env.d333afta2q6llv', quiet: true });
 
 /* Base URL задаётся в playwright.config.ts (use.baseURL, переменная ANKOR_BASE_URL) */
 
-/* ======================== Credentials ======================== */
+/* ======================== Test mailbox & credentials ======================== */
 /**
- * Все логины по шаблону dtimokhin+{role}@aexsoft.com
- * Пароль задаётся в .env файле.
- *
- * Роли:
- *   - owner       → Owner/Admin организации (уже создан)
- *   - sysadmin    → System Administrator
- *   - coach       → Coach (создаётся через сайт)
- *   - parent      → Parent (создаётся через сайт)
- *   - athlete     → Athlete (создаётся через сайт)
+ * Все аккаунты тестов, постоянные и временные, — plus-адреса тестового ящика Gmail (ANKOR_MAIL_ADDRESS):
+ * ankor.autotests+coach@gmail.com и т. п. Письма стенда приходят туда, а не в рабочую почту.
+ * Пароль у всех тестовых аккаунтов один — ANKOR_TEST_PASSWORD (AGENTS §5). Исключение — сисадмин: его роль
+ * не выдаётся через интерфейс, поэтому это отдельный существующий аккаунт (ANKOR_SYSADMIN_EMAIL/PASSWORD).
+ * Как развернуть аккаунты и данные на новом ящике или стенде — docs/stand-bootstrap.md.
  */
 
 function requiredEnv(name: string): string {
@@ -31,69 +27,171 @@ function requiredEnv(name: string): string {
   return value;
 }
 
+/** Plus-адрес тестового ящика: mailAddress('coach') → ankor.autotests+coach@gmail.com */
+export function mailAddress(key: string): string {
+  const [local, domain] = requiredEnv('ANKOR_MAIL_ADDRESS').split('@');
+  return `${local}+${key}@${domain}`;
+}
+
+/** Email временного пользователя теста: маркер +temp- находит служебная чистка (AGENTS §9) */
+export function tempEmail(role: string, stamp: number | string = Date.now()): string {
+  return mailAddress(`temp-${role}-${stamp}`);
+}
+
+/** Общий пароль тестовых аккаунтов — тот, с которым bootstrap создаёт аккаунты (переопределения по ролям на него не влияют) */
+export function sharedTestPassword(): string {
+  return requiredEnv('ANKOR_TEST_PASSWORD');
+}
+
+/** Пароль роли: общий; ANKOR_<ROLE>_PASSWORD — только если у аккаунта пароль другой */
+function testPassword(override?: string): string {
+  return (override && process.env[override]) || sharedTestPassword();
+}
+
+/** Постоянный аккаунт стенда: ключ plus-адреса и имя (имена читаемые и не пересекаются подстроками — поиск в списках по подстроке) */
+function person(key: string, firstName: string, lastName: string) {
+  return {
+    key,
+    firstName,
+    lastName,
+    name: `${firstName} ${lastName}`,
+    // Геттер: адрес нужен не всем тестам — без ANKOR_MAIL_ADDRESS падает только тот, кому он нужен
+    get email(): string {
+      return mailAddress(key);
+    },
+  };
+}
+
+/**
+ * Постоянные аккаунты стенда (создаёт npm run stand:bootstrap — tests/setup/bootstrap-stand.spec.ts).
+ * Роли loginAs — в CREDENTIALS; здесь все, включая служебных.
+ */
+export const PEOPLE = {
+  owner: person('owner', 'Autotest', 'Owner'),
+  coach: person('coach', 'Autotest', 'Coach'),
+  parent: person('parent', 'Autotest', 'Parent'),
+  athlete: person('athlete', 'Autotest', 'Athlete'),
+  /** Его оценивают тесты 12-evaluations; вход под ним — только в отдельном контексте (71563) */
+  evaluatedAthlete: person('athlete-evaluated', 'Evaluated', 'Athlete'),
+  /** Атлет второй команды с одним отчётом (Submit в bootstrap) — второй ребёнок multiParent (71604) */
+  secondAthlete: person('athlete-second', 'Second', 'Athlete'),
+  /** Родитель двух атлетов из разных команд (71604) */
+  multiParent: person('parent-multi', 'Multi', 'Parent'),
+  /** Роль Admin основной организации (создаётся коучем, роль меняется в Manage Users) */
+  admin: person('admin', 'Autotest', 'Admin'),
+  /**
+   * Admin основной организации только для теста logout (99-auth): logout отзывает все сессии аккаунта. Не Owner: список организаций
+   * показывает админом организации одного из её owner — второй owner подменил бы «Autotest Owner» в тестах организаций
+   */
+  logoutAdmin: person('admin-logout', 'Logout', 'Admin'),
+  /** Owner организации, которую переименовывает sysadmin/04-organization */
+  editOrgOwner: person('owner-edit-org', 'Edit Org', 'Owner'),
+  /** Owner второй организации — для пользователей с членством в двух организациях */
+  secondOrgOwner: person('owner-second-org', 'Second Org', 'Owner'),
+  /** Атлет и его родитель в двух организациях (переключение организаций, UC-42) */
+  twoOrgsAthlete: person('athlete-two-orgs', 'Two Orgs', 'Athlete'),
+  twoOrgsParent: person('parent-two-orgs', 'Two Orgs', 'Parent'),
+} as const;
+
+/** Учётные данные ролей loginAs; ANKOR_<ROLE>_EMAIL переопределяет адрес (иначе — адрес из тестового ящика) */
+function roleCredentials(role: 'owner' | 'coach' | 'parent' | 'athlete') {
+  const envPrefix = `ANKOR_${role.toUpperCase()}`;
+  return {
+    email: process.env[`${envPrefix}_EMAIL`] || PEOPLE[role].email,
+    password: testPassword(`${envPrefix}_PASSWORD`),
+  };
+}
+
 export const CREDENTIALS = {
-  owner: {
-    email: requiredEnv('ANKOR_OWNER_EMAIL'),
-    password: requiredEnv('ANKOR_OWNER_PASSWORD'),
-  },
+  owner: roleCredentials('owner'),
   sysadmin: {
     email: requiredEnv('ANKOR_SYSADMIN_EMAIL'),
     password: requiredEnv('ANKOR_SYSADMIN_PASSWORD'),
   },
-  coach: {
-    email: requiredEnv('ANKOR_COACH_EMAIL'),
-    password: requiredEnv('ANKOR_COACH_PASSWORD'),
-  },
-  parent: {
-    email: requiredEnv('ANKOR_PARENT_EMAIL'),
-    password: requiredEnv('ANKOR_PARENT_PASSWORD'),
-  },
-  athlete: {
-    email: requiredEnv('ANKOR_ATHLETE_EMAIL'),
-    password: requiredEnv('ANKOR_ATHLETE_PASSWORD'),
-  },
+  coach: roleCredentials('coach'),
+  parent: roleCredentials('parent'),
+  athlete: roleCredentials('athlete'),
+  /** Отдельный Admin только для теста logout: выход отзывает все сессии аккаунта, у основных ролей они нужны соседним тестам */
+  logoutAdmin: { email: PEOPLE.logoutAdmin.email, password: sharedTestPassword() },
 };
 
+/* ======================== Stand data ======================== */
 /**
- * Атлет, которого оценивают тесты 12-evaluations ("Athlete Last", Team01). Не роль для loginAs:
+ * Постоянные данные стенда, на которых держатся тесты. Создаёт npm run stand:bootstrap (идемпотентно:
+ * существующее пропускает), описание — docs/stand-bootstrap.md. Ничего из этого тесты не удаляют и не меняют,
+ * кроме имени организаций в тестах редактирования (имя возвращается к константе).
+ */
+export const STAND = {
+  sport: 'Lacrosse',
+  orgGender: 'Coed',
+  graduationYear: '2010',
+  /** Позиция атлета (обязательна при импорте CSV); в форме New Athlete выбирается по умолчанию */
+  position: 'Attack',
+  teams: {
+    /** Команда Autotest Athlete (его отчёты видят тесты 17-evaluation-reports); регистрация организации создаёт её первой */
+    main: 'Autotest Team Athlete',
+    /**
+     * Команда Evaluated Athlete, которого оценивают тесты 12-evaluations. В каждой оцениваемой команде ровно один атлет:
+     * таблица оценки показывает по колонке и кнопке «Add +» на атлета, а Page Object рассчитан на одну колонку
+     */
+    evaluated: 'Autotest Team Evaluated',
+    /** Вторая команда: только Second Athlete — Submit оценивает всю команду, лишние атлеты получили бы лишние отчёты */
+    second: 'Autotest Team B',
+    /** Команда атлета двух организаций в основной организации: отдельная, чтобы его не оценивали тесты команды main */
+    twoOrgs: 'Autotest Team Two Orgs',
+    secondOrg: 'Autotest Team C',
+    editOrg: 'Autotest Team Edit',
+  },
+  /** Шаблон оценки: одна категория и четыре навыка — по ним тесты 12-evaluations строят черновики и отчёт */
+  evaluationTemplate: {
+    name: 'Autotest Evaluation Template',
+    category: 'Category1',
+    skills: ['Skill1', 'Skill2', 'Skill3', 'Skill4'],
+  },
+} as const;
+
+/**
+ * Атлет, которого оценивают тесты 12-evaluations. Не роль для loginAs:
  * входят под ним только в отдельном контексте браузера, чтобы проверить его отчёт (71563).
  */
 export const EVALUATED_ATHLETE = {
-  name: 'Athlete Last',
-  // Геттеры: переменные нужны одному тесту — без них падает только он, а не загрузка конфига у всех ролей
+  name: PEOPLE.evaluatedAthlete.name,
   get email(): string {
-    return requiredEnv('ANKOR_EVAL_ATHLETE_EMAIL');
+    return PEOPLE.evaluatedAthlete.email;
   },
   get password(): string {
-    return requiredEnv('ANKOR_EVAL_ATHLETE_PASSWORD');
+    return testPassword('ANKOR_EVAL_ATHLETE_PASSWORD');
   },
 };
 
 /** Атлет роли athlete (CREDENTIALS.athlete), ребёнок родителя роли parent — его отчёты видят 71601, 71602 */
-export const ROLE_ATHLETE_NAME = 'Athlete User';
+export const ROLE_ATHLETE_NAME = PEOPLE.athlete.name;
 
 /**
- * Данные для 71604 «родитель нескольких атлетов из разных команд» — создаёт tests/setup/create-users.spec.ts
- * один раз: команда Team02, атлет в ней с одним отчётом (один Submit) и родитель двух детей —
- * EVALUATED_ATHLETE (Team01) и этого атлета. Пароль — общий для тестовых аккаунтов (AGENTS §5).
- * Team02 не удалять и не менять её состав: на ней держится предусловие 71604 «дети из разных команд».
+ * Данные для 71604 «родитель нескольких атлетов из разных команд»: атлет второй команды с одним отчётом
+ * (один Submit в bootstrap) и родитель двух детей — EVALUATED_ATHLETE (команда main) и этого атлета.
+ * Вторую команду не удалять и не менять её состав: на ней держится предусловие 71604 «дети из разных команд».
  */
 export const SECOND_TEAM_ATHLETE = {
-  team: 'Team02',
-  firstName: 'Athlete',
-  lastName: 'Second',
-  name: 'Athlete Second',
-  email: 'dtimokhin+athlete-second@aexsoft.com',
-  /** Шаблон его единственной оценки (Submit в setup) */
-  evaluationTemplate: '!Default Template for Evaluation',
-} as const;
+  team: STAND.teams.second,
+  firstName: PEOPLE.secondAthlete.firstName,
+  lastName: PEOPLE.secondAthlete.lastName,
+  name: PEOPLE.secondAthlete.name,
+  get email(): string {
+    return PEOPLE.secondAthlete.email;
+  },
+  /** Шаблон его единственной оценки (Submit в bootstrap) */
+  evaluationTemplate: STAND.evaluationTemplate.name,
+};
 
 export const MULTI_CHILD_PARENT = {
-  firstName: 'Parent',
-  lastName: 'Multi',
-  email: 'dtimokhin+parent-multi@aexsoft.com',
+  firstName: PEOPLE.multiParent.firstName,
+  lastName: PEOPLE.multiParent.lastName,
+  get email(): string {
+    return PEOPLE.multiParent.email;
+  },
   children: [EVALUATED_ATHLETE.name, SECOND_TEAM_ATHLETE.name],
-} as const;
+};
 
 /* ======================== Supabase ======================== */
 /**
@@ -114,29 +212,40 @@ export const SUPABASE = {
  * а не к прочитанному в начале значению — иначе один упавший прогон портит имя навсегда.
  */
 export const ORGANIZATIONS = {
-  /** Организация owner (ANKOR_OWNER_EMAIL) — её правит owner/04-organization */
-  owner: { name: 'aiorg01', sport: 'Lacrosse', adminName: 'DenisT AI' },
+  /** Основная организация (owner — PEOPLE.owner) — её правит owner/04-organization */
+  owner: { name: 'Ankor Autotests', sport: STAND.sport, adminName: PEOPLE.owner.name },
   /**
    * Отдельная организация для sysadmin/04-organization, чтобы не пересекаться с owner (роли идут параллельно).
-   * Создаётся tests/setup/create-users.spec.ts; пароль админа — ANKOR_SYSEDIT_ORG_PASSWORD (нужен только setup).
    */
-  sysadminEdit: { name: 'aiorg01sysedit', adminEmail: 'dtimokhin+aiorg01sysedit@aexsoft.com' },
-} as const;
+  sysadminEdit: {
+    name: 'Ankor Autotests Edit',
+    get adminEmail(): string {
+      return PEOPLE.editOrgOwner.email;
+    },
+  },
+  /** Вторая организация: в ней же состоят twoOrgsAthlete и twoOrgsParent (членство в двух организациях) */
+  second: {
+    name: 'Ankor Autotests Second',
+    get adminEmail(): string {
+      return PEOPLE.secondOrgOwner.email;
+    },
+  },
+};
 
 /* ======================== Plans ======================== */
 /**
- * Планы-данные, которые переиспользуют тесты (создаются tests/setup/create-users.spec.ts, один раз).
+ * Планы-данные, которые переиспользуют тесты (создаёт bootstrap).
  * athleteInvited — план owner, в который приглашён атлет: без него вкладка Invited у атлета пуста
  * и проверки «на invited-плане нет Edit» проходят впустую (REVIEW-PLAN 2.4).
  */
 export const PLANS = {
-  athleteInvited: { name: 'Athlete Invited Plan', invitee: 'Athlete User' },
+  athleteInvited: { name: 'Athlete Invited Plan', invitee: PEOPLE.athlete.name },
   /** План owner, в который приглашён coach: без него вкладка Invited у coach пуста (coach/13-plans, 71644) */
-  coachInvited: { name: 'Coach Invited Plan', invitee: 'Coach User' },
+  coachInvited: { name: 'Coach Invited Plan', invitee: PEOPLE.coach.name },
   /**
-   * Постоянный Prebuilt-план sysadmin (tests/setup, запускать один раз — повтор создаст второй такой же план,
-   * на стенде уже есть с 2026-11-23): его дублирует athlete/13 (72631). Первый план вкладки
-   * Prebuilt брать нельзя — при test:all это может быть план из sysadmin/13 (72611), с которого 72614 снимает Prebuilt
+   * Постоянный Prebuilt-план sysadmin: Prebuilt-планы общие для организаций одного вида спорта, поэтому он один
+   * на стенд. Его дублирует athlete/13 (72631). Первый план вкладки Prebuilt брать нельзя — при test:all это может
+   * быть план из sysadmin/13 (72611), с которого 72614 снимает Prebuilt
    */
   prebuilt: { name: 'Prebuilt Base Plan' },
 } as const;

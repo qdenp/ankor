@@ -4,7 +4,7 @@ import { test, expect } from '../../fixtures';
 import { ManageUsersPage } from '../../pages/manage-users-page';
 import { SignInPage } from '../../pages/sign-in-page';
 import { HomePage } from '../../pages/home-page';
-import { CREDENTIALS, TIMEOUTS } from '../../config';
+import { CREDENTIALS, TIMEOUTS, mailAddress } from '../../config';
 import { createTempCoach, newTempCoach, type TempCoach } from '../../helpers/create-temp-coach';
 import { deactivateUserIfActive } from '../../helpers/deactivate-user';
 
@@ -178,7 +178,7 @@ test.describe('Owner Manage Users Tests', () => {
     await allure.allureId('74184');
     const usersPage = new ManageUsersPage(page);
     const coach = user!;
-    const newEmail = `dtimokhin+${coach.emailKey}b@aexsoft.com`;
+    const newEmail = mailAddress(`${coach.emailKey}b`);
 
     // [step 1-2] Manage User → Edit на пользователе
     await usersPage.openEdit(await usersPage.findUser(coach.emailKey));

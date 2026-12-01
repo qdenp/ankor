@@ -7,7 +7,7 @@ import { SignInPage } from '../../pages/sign-in-page';
 import { CREDENTIALS, PLANS, TIMEOUTS } from '../../config';
 
 /**
- * Prebuilt-план публикуется для всех организаций того же вида спорта. Проверяем глазами owner (aiorg01, Lacrosse)
+ * Prebuilt-план публикуется для всех организаций того же вида спорта. Проверяем глазами owner (Ankor Autotests, Lacrosse)
  * в отдельном контексте браузера: сессия sysadmin не трогается.
  */
 async function expectInOwnerPrebuilt(browser: Browser, baseURL: string | undefined, planName: string, visible: boolean): Promise<void> {
@@ -130,7 +130,7 @@ test.describe('Sysadmin Plan Tests', () => {
     // План owner из tests/setup: стабильный (не зависит от прогонов других ролей), поиск находит его на любой странице списка
     const planName = PLANS.athleteInvited.name;
 
-    // [pre] Сисадмин работает в одной организации: открыть организацию owner (aiorg01), где есть чужие планы
+    // [pre] Сисадмин работает в одной организации: открыть организацию owner (Ankor Autotests), где есть чужие планы
     const orgName = await orgPage.openOrganization(CREDENTIALS.owner.email);
     await expect(planPage.currentOrganization, 'Sidebar should show the opened organization').toHaveText(orgName);
 

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { SignInPage } from '../pages/sign-in-page';
 import { ManageUsersPage } from '../pages/manage-users-page';
-import { CREDENTIALS, EVALUATED_ATHLETE, MULTI_CHILD_PARENT, SECOND_TEAM_ATHLETE, TIMEOUTS } from '../config';
+import { CREDENTIALS, PEOPLE, TIMEOUTS } from '../config';
 
 /**
  * Служебный тест (не проверка): разово деактивировать пользователей, накопленных тестами создания.
@@ -24,23 +24,16 @@ import { CREDENTIALS, EVALUATED_ATHLETE, MULTI_CHILD_PARENT, SECOND_TEAM_ATHLETE
  * Новые пользователи после этого не копятся: тесты создания деактивируют своих в afterAll.
  */
 const TEST_USER_EMAIL_PATTERNS = [
-  '+temp-', // все тесты создания: dtimokhin+temp-<роль>-<Date.now()>@aexsoft.com
-  // Созданные до маркера +temp- (2026-11-12):
-  'dtimokhin+parent1', // 71252 Create parent: dtimokhin+parent<Date.now()>@aexsoft.com
-  'testcoach+', // 71990 Add coach (и старые версии теста): testcoach+<Date.now()>@aexsoft.com
+  '+temp-', // все тесты создания: <тестовый ящик>+temp-<роль>-<Date.now()>@… (tempEmail в config.ts)
 ];
 
-/** Постоянные пользователи организации owner: никогда не деактивировать */
+/** Постоянные пользователи стенда (PEOPLE — их создаёт bootstrap) и роли из .env: никогда не деактивировать */
 const PROTECTED_USERS: { email: string; why: string }[] = [
+  ...Object.entries(PEOPLE).map(([id, person]) => ({ email: person.email, why: `PEOPLE.${id} — постоянный аккаунт стенда (${person.name})` })),
   { email: CREDENTIALS.owner.email, why: 'owner из .env' },
   { email: CREDENTIALS.coach.email, why: 'coach из .env' },
   { email: CREDENTIALS.parent.email, why: 'parent из .env' },
-  { email: CREDENTIALS.athlete.email, why: 'athlete из .env (Athlete User)' },
-  { email: EVALUATED_ATHLETE.email, why: 'Athlete Last — его оценивают тесты 12-evaluations' },
-  { email: 'athlete-031126-01@m.re', why: 'создан вручную (Athlete031126-01 Last)' },
-  { email: 'dtimokhin+ankorathlete03@aexsoft.com', why: 'создан вручную (Athlete03Multy, несколько организаций)' },
-  { email: SECOND_TEAM_ATHLETE.email, why: 'Athlete Second (Team02) — второй ребёнок Parent Multi, 71604' },
-  { email: MULTI_CHILD_PARENT.email, why: 'Parent Multi — родитель двух атлетов из разных команд, 71604' },
+  { email: CREDENTIALS.athlete.email, why: 'athlete из .env' },
 ];
 
 /** Защита от бесконечного цикла, если деактивация перестанет срабатывать */

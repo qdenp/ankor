@@ -123,7 +123,7 @@ test.describe('SysAdmin Permission Tests', () => {
     // [step 1] Organization profile - может просматривать, редактировать ВСЕ организации
     await orgPage.gotoOrganizationsList();
     await orgPage.waitForDataGridLoaded();
-    // Все организации: находятся две разные — owner (aiorg01) и aiorg01sysedit; owner видит только свою
+    // Все организации: находятся две разные — owner (Ankor Autotests) и Ankor Autotests Edit; owner видит только свою
     for (const adminEmail of [CREDENTIALS.owner.email, ORGANIZATIONS.sysadminEdit.adminEmail]) {
       await orgPage.search(adminEmail);
       await expect(orgPage.getOrgRowByEmail(adminEmail), `Organization of ${adminEmail} should be listed`).toBeVisible({ timeout: TIMEOUTS.long });

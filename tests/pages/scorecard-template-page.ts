@@ -13,6 +13,10 @@ export class ScorecardTemplatePage extends BasePage {
   readonly saveButton: Locator;
   readonly cancelButton: Locator;
   readonly addCategoryButton: Locator;
+  readonly addSkillButton: Locator;
+  readonly skillNameInputs: Locator;
+  readonly linkedVideoSelects: Locator;
+  readonly searchInput: Locator;
 
   // Sidebar link
   readonly sidebarLink: Locator;
@@ -33,6 +37,10 @@ export class ScorecardTemplatePage extends BasePage {
     this.saveButton = page.getByRole('button', { name: 'Save' });
     this.cancelButton = page.getByRole('button', { name: 'Cancel' });
     this.addCategoryButton = page.getByRole('button', { name: 'Add category' });
+    this.addSkillButton = page.getByRole('button', { name: 'Add skill' });
+    this.skillNameInputs = page.getByRole('textbox', { name: 'Skill name' });
+    this.linkedVideoSelects = page.getByRole('combobox', { name: 'Linked video' });
+    this.searchInput = page.getByRole('textbox', { name: /search/i }).first();
 
     // Sidebar link
     this.sidebarLink = page.getByRole('link', { name: 'Score Cards Template' });
@@ -140,6 +148,51 @@ export class ScorecardTemplatePage extends BasePage {
     } else {
       await this.page.keyboard.press('Escape');
     }
+  }
+
+  /** Поиск шаблона по имени: список перезагружается */
+  async search(text: string): Promise<void> {
+    await this.searchInput.fill(text);
+    await this.waitForLoading();
+  }
+
+  /**
+   * Выбрать навыку (по порядку в форме) видео — пункт списка с тем же номером. Видео у навыков должны быть разными:
+   * окно выбора навыков в оценке («Select 1-3 skills») показывает по одному пункту на видео
+   */
+  async selectDistinctVideo(skillIndex: number): Promise<void> {
+    await this.linkedVideoSelects.nth(skillIndex).click();
+    const option = this.page.getByRole('option').nth(skillIndex);
+    await expect(option).toBeVisible({ timeout: TIMEOUTS.long });
+    await option.click();
+  }
+
+  /**
+   * Шаблон с одной категорией и несколькими навыками, у каждого навыка своё видео (поле обязательное).
+   * Так устроен шаблон оценки стенда (STAND.evaluationTemplate) — его создаёт bootstrap
+   */
+  async createScorecardWithSkills(params: { name: string; categoryName: string; skills: readonly string[] }): Promise<void> {
+    const [firstSkill, ...otherSkills] = params.skills;
+    await this.clickNewScorecard();
+    await this.fillScorecardName(params.name);
+    await this.fillFirstCategory({ categoryName: params.categoryName, skillName: firstSkill });
+    for (const [index, skill] of otherSkills.entries()) {
+      await this.addSkillButton.last().click();
+      // Новый навык добавляется в конец категории: ждём его поле, иначе заполнили бы предыдущее
+      await expect(this.skillNameInputs).toHaveCount(index + 2);
+      await this.skillNameInputs.last().fill(skill);
+      await this.selectDistinctVideo(index + 1);
+    }
+    await this.createButton.click();
+    await expect(this.page).toHaveURL(/\/scorecards/, { timeout: TIMEOUTS.long });
+    await this.waitForLoading();
+  }
+
+  /** Сохранить открытую форму Edit и вернуться к списку */
+  async saveScorecard(): Promise<void> {
+    await this.saveButton.click();
+    await expect(this.scorecardNameInput).toBeHidden({ timeout: TIMEOUTS.long });
+    await this.waitForLoading();
   }
 
   /** Создание Scorecard Template */

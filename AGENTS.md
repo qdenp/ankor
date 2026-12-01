@@ -26,11 +26,11 @@ npm run test:all 2>&1 > reports\test-output.log         # или npm run test:<�
 | Одна роль | `npm run test:owner` / `sysadmin` / `coach` / `parent` / `athlete` |
 | Один тест | `npm run test:owner -- --grep "should edit parent"` (`--` обязателен) |
 | Файл(ы) | `npx playwright test tests/specs/owner/07-parents.spec.ts --project=owner --workers 1` (+ `npm run typecheck` вручную; `allure-results` не очищается) |
-| Подготовка нового стенда | `npm run test:setup -- --grep "<тест>"` (вне `test:all` и CI) |
+| Подготовка нового стенда | `npm run stand:bootstrap` (идемпотентно, вне `test:all` и CI; `docs/stand-bootstrap.md`); служебное — `npm run test:setup -- --grep "<тест>"` |
 | Проверки | `npm run typecheck`, `npm run lint` |
 | HTML-отчёт роли | `npx playwright show-report reports/html/owner` |
 
-`--workers 1` обязателен: в конфиге `fullyParallel: true`, и logout из `99-auth` отозвал бы сессию соседнего теста. `npm run test:*` сами запускают `typecheck` (хуки `pretest:*`).
+`--workers 1` обязателен: в конфиге `fullyParallel: true`, и logout отозвал бы сессию соседнего теста. `npm run test:*` сами запускают `typecheck` (хуки `pretest:*`).
 
 ## 1. Процесс: цепочка скиллов
 
@@ -55,7 +55,7 @@ npm run test:all 2>&1 > reports\test-output.log         # или npm run test:<�
 
 - Только web-first ассерты с авто-ретраем: `await expect(locator).toHaveText(…)`, `toHaveCount`, `toHaveURL`. Нельзя `expect(await locator.count()).toBe(…)` и другие одноразовые чтения.
 - Запрещено (ловит `npm run lint`): `waitForTimeout`, `.catch(() => …)`, локаторы `page.getByRole/locator/getByText` в спеках.
-- Нельзя `try/catch` для глушения ошибок; `try/finally` для уборки — можно.
+- Нельзя `try/catch` для глушения ошибок; `try/finally` для уборки — можно. Единственное исключение — `appears()` в `tests/setup/bootstrap-stand.spec.ts`: bootstrap не тест, и вопрос «записи ещё нет?» — ожидание с таймаутом и ответом да/нет (пустой результат поиска таблица показывает без строки заголовков, мгновенная проверка создавала дубликаты).
 - Таймауты — только `TIMEOUTS.*` из `config.ts`.
 - Сообщение вторым аргументом `expect` — для неочевидных проверок.
 - **Ожидание загрузки — `await this.waitForLoading()` в PO** (спиннеры на всех страницах, кроме входа и регистрации): после любого перехода (меню, `goto`, Back) и после создания/правки/удаления (приложение возвращает на список, он грузится заново). Сохранять методом PO (`createX`, `editX`, `saveX`), а не кликом по кнопке в тесте. Образец — `tests/pages/base-page.ts` (`waitForLoading`).
@@ -75,8 +75,10 @@ npm run test:all 2>&1 > reports\test-output.log         # или npm run test:<�
 
 ## 5. Данные и конфигурация
 
-- Credentials — только из `.env.d333afta2q6llv` (не коммитить); в CI — GitHub Secrets. Пароль у всех тестовых аккаунтов один, в код не писать.
-- Константы (имена организаций, планов, числа) — `config.ts`.
+- Credentials — только из `.env.d333afta2q6llv` (не коммитить); в CI — GitHub Secrets. Пароль у всех тестовых аккаунтов один (`ANKOR_TEST_PASSWORD`), в код не писать.
+- Все аккаунты тестов — plus-адреса тестового ящика Gmail (`ANKOR_MAIL_ADDRESS`): постоянные — `PEOPLE` в `config.ts`, временные — `tempEmail('<роль>')`. Сисадмин — отдельный существующий аккаунт (роль не выдаётся через интерфейс).
+- Константы (имена организаций, команд, шаблона, планов, числа) — `config.ts` (`STAND`, `ORGANIZATIONS`, `PLANS`); имена данных стенда в тестах не набирать вручную.
+- Постоянные данные стенда создаёт `npm run stand:bootstrap` (идемпотентно); развёртывание на новом ящике или стенде — `docs/stand-bootstrap.md`. Новые постоянные данные — шагом в `tests/setup/bootstrap-stand.spec.ts`, а не отдельным разовым тестом.
 
 ## 6. Названия тестов и кейсы TestOps
 
@@ -97,7 +99,7 @@ test('should create plan and see in My Plans', async ({ page }) => {
 - `@TC-…` в названии TestOps не распознаёт. Тест без номера при выгрузке создаёт в TestOps новый кейс — тестов без кейса не держать.
 
 **Нумерация файлов = пункты меню** (одинаковая у всех ролей; роль содержит только доступные ей файлы):
-01 signin · 02 homepage · 03 signup (join-код) · 04 organization · 05 athletes · 06 coaches · 07 parents · 08 teams · 09 skills · 10 drills · 11 scorecard-templates · 12 evaluations · 13 plans · 14 easy-join · 15 manage-users · 16 notifications · 17 evaluation-reports · 90 permissions (права роли) · 99 auth (logout, только owner, всегда последний).
+01 signin · 02 homepage · 03 signup (join-код) · 04 organization · 05 athletes · 06 coaches · 07 parents · 08 teams · 09 skills · 10 drills · 11 scorecard-templates · 12 evaluations · 13 plans · 14 easy-join · 15 manage-users · 16 notifications · 17 evaluation-reports · 90 permissions (права роли) · 99 auth (logout под `logoutAdmin`, только в папке owner, всегда последний).
 Разные сущности — в разных файлах.
 
 ## 7. Роли и параллельность
@@ -110,7 +112,7 @@ test('should create plan and see in My Plans', async ({ page }) => {
 
 - `loginAs(role)` и `logout()` из `tests/fixtures.ts`. `loginAs` входит по API Supabase (`SUPABASE` в `config.ts`), одна сессия на роль в памяти воркера; после `logout()` следующий `loginAs` входит заново.
 - Вход через форму (`signInPage.login`) — в `01-signin`, `tests/setup` и для **другого пользователя в отдельном контексте** `browser.newContext({ baseURL })` (образец — `owner/07-parents.spec.ts`), а не через logout текущей роли.
-- Logout отзывает сессию на сервере — тест logout всегда последний в роли.
+- Logout отзывает сессию на сервере (все сессии аккаунта): тест logout идёт под отдельным аккаунтом `logoutAdmin` (`99-auth`), а не под основной ролью, и остаётся последним в серии.
 - Тесты входа (`01-signin`) начинают с чистого браузера; `loginAs` — только если предусловие кейса — активная сессия (70937).
 
 ## 9. Тестовые данные на стенде
@@ -118,9 +120,9 @@ test('should create plan and see in My Plans', async ({ page }) => {
 - **Удаляются в интерфейсе только Teams и черновики оценок (In Progress)** (проверено 2026-11-12). Drills, plans, skills, отчёты оценок — не удаляются; шаблоны оценок и пользователи — только деактивируются (пользователи — через Manage Users, под owner).
 - Запись создаёт **только тест, который проверяет само создание**; view/edit/права/валидация берут её из хранилища `tests/helpers/test-data-store.ts` (`rememberEntity` / `recallEntity` / `forgetEntity`, файлы `tests/.data/<роль>/<сущность>.json`). Edit сохраняет новое имя.
 - Что можно удалить (команды, черновики) — тест удаляет сам (`finally` / `afterEach`).
-- Email создаваемых пользователей — `dtimokhin+temp-<роль>-${Date.now()}@aexsoft.com`; созданного тест деактивирует в `afterAll` (`tests/helpers/deactivate-user.ts`). Накопленных — служебный `tests/setup/deactivate-test-users.spec.ts` (список постоянных пользователей `PROTECTED_USERS` там же).
-- Отчёт оценки неудаляем: Submit — только где нужен отчёт (сейчас 71562 и 71563 и разово — setup для 71604, отчёт Athlete Second); новые Submit — с согласия пользователя.
-- Основные пользователи ролей (`.env`) и «Athlete Last» (`EVALUATED_ATHLETE` — его оценивают тесты 12-evaluations) не менять. Организации: `aiorg01` (owner) правит только `owner/04`, `aiorg01sysedit` — только `sysadmin/04`; имя возвращать к константе `ORGANIZATIONS`, а не к прочитанному в начале.
+- Email создаваемых пользователей — `tempEmail('<роль>')` (маркер `+temp-`); созданного тест деактивирует в `afterAll` (`tests/helpers/deactivate-user.ts`). Накопленных — служебный `tests/setup/deactivate-test-users.spec.ts` (постоянные пользователи `PROTECTED_USERS` — из `PEOPLE`).
+- Отчёт оценки неудаляем: Submit — только где нужен отчёт (сейчас 71562 и 71563 и разово — bootstrap для 71604, отчёт Second Athlete); новые Submit — с согласия пользователя.
+- Постоянных пользователей (`PEOPLE`, в том числе «Evaluated Athlete» — его оценивают тесты 12-evaluations) не менять. Организации: «Ankor Autotests» (owner) правит только `owner/04`, «Ankor Autotests Edit» — только `sysadmin/04`; имя возвращать к константе `ORGANIZATIONS`, а не к прочитанному в начале.
 - Тесты разных ролей не меняют одну запись. Правки инфраструктуры проверять на спеках, которые ничего не создают (`*-homepage`, `*-permissions`).
 
 ## 10. Предметная область

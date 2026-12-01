@@ -18,18 +18,10 @@ jobs:
     env:
       # tests/config.ts требует учётные данные при загрузке. Тесты здесь не запускаются,
       # поэтому подставляются фиктивные значения — настоящие секреты PR-проверке не нужны.
-      ANKOR_OWNER_EMAIL: ci@example.com
-      ANKOR_OWNER_PASSWORD: ci
+      ANKOR_MAIL_ADDRESS: ci@example.com
+      ANKOR_TEST_PASSWORD: ci
       ANKOR_SYSADMIN_EMAIL: ci@example.com
       ANKOR_SYSADMIN_PASSWORD: ci
-      ANKOR_COACH_EMAIL: ci@example.com
-      ANKOR_COACH_PASSWORD: ci
-      ANKOR_PARENT_EMAIL: ci@example.com
-      ANKOR_PARENT_PASSWORD: ci
-      ANKOR_ATHLETE_EMAIL: ci@example.com
-      ANKOR_ATHLETE_PASSWORD: ci
-      ANKOR_EVAL_ATHLETE_EMAIL: ci@example.com
-      ANKOR_EVAL_ATHLETE_PASSWORD: ci
     steps:
       - uses: actions/checkout@v7
 

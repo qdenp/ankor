@@ -31,7 +31,7 @@ test.describe('SysAdmin Organization Tests', () => {
   });
 
   // 71957: Edit organization as SysAdmin
-  // Своя организация (aiorg01sysedit), не организация owner: роли идут параллельно, и с общей организацией
+  // Своя организация (Ankor Autotests Edit), не организация owner: роли идут параллельно, и с общей организацией
   // owner/04-organization и этот тест переименовывали её одновременно и сбивали друг друга.
   test('sysadmin can edit organization name and revert', async ({ page }) => {
     await allure.allureId('71957');

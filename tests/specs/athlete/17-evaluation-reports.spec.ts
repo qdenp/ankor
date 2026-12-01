@@ -15,7 +15,7 @@ test.describe('Athlete Evaluation Reports', () => {
 
   /**
    * 71601 Athlete видит свои репорты. Чужих нет — проверка первой страницы достаточна: самые новые отчёты
-   * организации — Athlete Last (owner/12-evaluations отправляет их каждый прогон), утечка была бы здесь.
+   * организации — Evaluated Athlete (owner/12-evaluations отправляет их каждый прогон), утечка была бы здесь.
    */
   test('athlete sees only own evaluation reports', async ({ page }) => {
     await allure.allureId('71601');

@@ -3,7 +3,7 @@ import { test, expect } from '../../fixtures';
 import { ParentPage } from '../../pages/parent-page';
 import { SignInPage } from '../../pages/sign-in-page';
 import { HomePage } from '../../pages/home-page';
-import { CREDENTIALS, TIMEOUTS } from '../../config';
+import { CREDENTIALS, ROLE_ATHLETE_NAME, TIMEOUTS, tempEmail } from '../../config';
 import { forgetEntity, recallEntity, rememberEntity } from '../../helpers/test-data-store';
 import { deactivateCreatedUser } from '../../helpers/deactivate-user';
 
@@ -40,7 +40,7 @@ test.describe('Owner Parent Tests', () => {
     const timestamp = Date.now();
     const parent = {
       firstName: `TestParent${timestamp}`,
-      email: `dtimokhin+temp-parent-${timestamp}@aexsoft.com`, // +temp- — маркер для чистки (AGENTS.md §9)
+      email: tempEmail('parent', timestamp), // +temp- — маркер для чистки (AGENTS.md §9)
       // Общий пароль тестовых аккаунтов — из .env, не из кода
       password: CREDENTIALS.parent.password,
     };
@@ -62,7 +62,7 @@ test.describe('Owner Parent Tests', () => {
       confirmPassword: parent.password,
     });
     await parentPage.selectRelationship('Mother');
-    await parentPage.selectAthlete('Athlete User');
+    await parentPage.selectAthlete(ROLE_ATHLETE_NAME);
     // Create → диалог закрылся → список загрузился
     await parentPage.submitNewParent();
 
