@@ -32,12 +32,15 @@
   "type": "commonjs",
   "devDependencies": {
     "@playwright/test": "^1.64.1",
+    "@types/mailparser": "^3.9.0",
     "@types/node": "^24.19.2",
     "allure-commandline": "^2.46.1",
     "allure-js-commons": "^3.14.0",
     "allure-playwright": "^3.14.0",
     "concurrently": "^9.1.2",
     "dotenv": "^18.0.9",
+    "imapflow": "^2.12.2",
+    "mailparser": "^3.15.1",
     "playwright": "^1.64.1",
     "typescript": "^5.9.3"
   }

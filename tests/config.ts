@@ -43,6 +43,11 @@ export function sharedTestPassword(): string {
   return requiredEnv('ANKOR_TEST_PASSWORD');
 }
 
+/** Вход в IMAP тестового ящика (пароль приложения Gmail) — для tests/helpers/mailbox.ts */
+export function mailboxLogin(): { user: string; pass: string } {
+  return { user: requiredEnv('ANKOR_MAIL_ADDRESS'), pass: requiredEnv('ANKOR_MAIL_APP_PASSWORD') };
+}
+
 /** Пароль роли: общий; ANKOR_<ROLE>_PASSWORD — только если у аккаунта пароль другой */
 function testPassword(override?: string): string {
   return (override && process.env[override]) || sharedTestPassword();
@@ -84,6 +89,8 @@ export const PEOPLE = {
    * показывает админом организации одного из её owner — второй owner подменил бы «Autotest Owner» в тестах организаций
    */
   logoutAdmin: person('admin-logout', 'Logout', 'Admin'),
+  /** Коуч основной организации для проверки восстановления пароля (70943): тест меняет ему пароль и возвращает прежний */
+  forgotPasswordUser: person('forgot-password', 'Forgot', 'Password'),
   /** Owner организации, которую переименовывает sysadmin/04-organization */
   editOrgOwner: person('owner-edit-org', 'Edit Org', 'Owner'),
   /** Owner второй организации — для пользователей с членством в двух организациях */

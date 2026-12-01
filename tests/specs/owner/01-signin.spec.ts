@@ -2,7 +2,11 @@ import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { SignInPage } from '../../pages/sign-in-page';
 import { HomePage } from '../../pages/home-page';
-import { CREDENTIALS, PAGES, TIMEOUTS } from '../../config';
+import { ForgotPasswordPage } from '../../pages/forgot-password-page';
+import { ResetPasswordPage } from '../../pages/reset-password-page';
+import { findLink, waitForEmail } from '../../helpers/mailbox';
+import { setUserPassword } from '../../helpers/set-user-password';
+import { CREDENTIALS, PAGES, PEOPLE, TIMEOUTS, sharedTestPassword } from '../../config';
 
 /**
  * 01 — Тесты страницы входа (Sign In)
@@ -121,19 +125,55 @@ test.describe('Sign In', () => {
   });
 
   /**
-   * Forgot password — пока проверяется только переход на страницу восстановления.
-   * TODO(70943): не хватает шагов кейса — ввести email, отправить запрос, проверить сообщение
-   * об отправке письма. Письмо (ссылка сброса) не проверяем — email-тесты пока пропускаем (AGENTS.md §10).
+   * Forgot password: запрос ссылки, письмо Supabase, смена пароля по ссылке, вход со старым и новым паролем.
+   * Аккаунт — постоянный `forgotPasswordUser`: тест меняет ему пароль, а finally возвращает общий через Manage Users
+   * (иначе bootstrap и следующий прогон не войдут). Без ретраев: Supabase пускает повторный запрос письма на тот же адрес
+   * не раньше чем через 20 с, и ретрай упал бы на этом, а не на причине сбоя.
    */
-  test('should navigate to forgot password', async ({ page }) => {
-    await allure.allureId('70943');
-    test.skip(true, 'TODO(70943): covers only navigation; request submission and confirmation are not checked yet');
-    const signInPage = new SignInPage(page);
-    await signInPage.goto();
-    await signInPage.goToForgotPassword();
+  test.describe('Forgot password', () => {
+    test.describe.configure({ retries: 0, timeout: TIMEOUTS.long * 8 });
 
-    // Проверяем, что перенаправило на страницу восстановления
-    await expect(page).toHaveURL(/(forgot|reset|password)/i);
+    test('should reset the password by the emailed link and sign in with the new one', async ({ page, browser, baseURL }) => {
+      await allure.allureId('70943');
+      test.skip(true, 'TODO(70943): not verified after the request step — Supabase built-in SMTP answers "email rate limit exceeded"; remove the skip after a successful run');
+      const user = PEOPLE.forgotPasswordUser;
+      const newPassword = `${sharedTestPassword()}Zz1`;
+      const signInPage = new SignInPage(page);
+      const forgotPage = new ForgotPasswordPage(page);
+      const resetPage = new ResetPasswordPage(page);
+
+      try {
+        // [step 1] Sign In → Forgot password → открылась форма заполнения email
+        await signInPage.goto();
+        await signInPage.goToForgotPassword();
+        await expect(forgotPage.heading).toBeVisible();
+
+        // [step 2] Ввести email существующего пользователя → уведомление об отправке
+        const requestedAt = new Date();
+        await forgotPage.requestLink(user.email);
+        await expect(forgotPage.alert).toContainText('If an account exists for that email, a reset link has been sent.');
+
+        // [step 3] Проверить почту → есть письмо о смене пароля со ссылкой
+        const mail = await waitForEmail({ to: user.email, since: requestedAt, subject: 'Reset your password' });
+        const link = findLink(mail, '/auth/v1/verify');
+
+        // [step 4] Перейти по ссылке и ввести новый пароль → успешно
+        await resetPage.openLink(link);
+        await resetPage.setNewPassword(newPassword);
+        await expect(resetPage.heading).toBeHidden({ timeout: TIMEOUTS.long });
+
+        // [step 5-6] Перейти на логин, ввести старый пароль → ошибка
+        await signInPage.goto();
+        await signInPage.login(user.email, sharedTestPassword());
+        await expect(signInPage.errorAlert).toHaveText('Invalid login credentials', { timeout: TIMEOUTS.long });
+
+        // [step 7] Ввести новый пароль → успешный вход
+        await signInPage.login(user.email, newPassword);
+        await expect(signInPage.navHome, 'User should sign in with the new password').toBeVisible({ timeout: TIMEOUTS.long });
+      } finally {
+        await setUserPassword(browser, baseURL, user.key, sharedTestPassword());
+      }
+    });
   });
 
   /**
