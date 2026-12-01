@@ -135,7 +135,6 @@ test.describe('Sign In', () => {
 
     test('should reset the password by the emailed link and sign in with the new one', async ({ page, browser, baseURL }) => {
       await allure.allureId('70943');
-      test.skip(true, 'TODO(70943): not verified after the request step — Supabase built-in SMTP answers "email rate limit exceeded"; remove the skip after a successful run');
       const user = PEOPLE.forgotPasswordUser;
       const newPassword = `${sharedTestPassword()}Zz1`;
       const signInPage = new SignInPage(page);
@@ -151,6 +150,9 @@ test.describe('Sign In', () => {
         // [step 2] Ввести email существующего пользователя → уведомление об отправке
         const requestedAt = new Date();
         await forgotPage.requestLink(user.email);
+        // Лимит писем Supabase — не дефект приложения: тест помечается пропущенным с причиной, а не упавшим
+        const result = await forgotPage.waitForRequestResult();
+        test.skip(result === 'rate-limited', 'Supabase email rate limit: the reset link was not sent, so the rest of the case cannot be checked now');
         await expect(forgotPage.alert).toContainText('If an account exists for that email, a reset link has been sent.');
 
         // [step 3] Проверить почту → есть письмо о смене пароля со ссылкой
