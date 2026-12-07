@@ -15,8 +15,8 @@ export async function setUserPassword(browser: Browser, baseURL: string | undefi
     const signInPage = new SignInPage(tab);
     const usersPage = new ManageUsersPage(tab);
     await signInPage.goto();
-    await signInPage.login(CREDENTIALS.owner.email, CREDENTIALS.owner.password);
-    await expect(usersPage.navHome, 'Owner should be logged in').toBeVisible({ timeout: TIMEOUTS.long });
+    await signInPage.login(CREDENTIALS.usersOwner.email, CREDENTIALS.usersOwner.password);
+    await expect(usersPage.navHome, 'Users-organization owner should be logged in').toBeVisible({ timeout: TIMEOUTS.long });
     await usersPage.openEdit(await usersPage.findUser(emailPart));
     await usersPage.fillEditForm({ password, confirmPassword: password });
     await usersPage.save();

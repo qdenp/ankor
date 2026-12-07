@@ -44,7 +44,7 @@ test.describe('Owner Manage Users Tests', () => {
   });
 
   test.beforeEach(async ({ loginAs }) => {
-    await loginAs('owner');
+    await loginAs('usersOwner');
   });
 
   /** Войти пользователем в отдельном контексте браузера (сессия owner не трогается) и выполнить проверки */
@@ -190,7 +190,7 @@ test.describe('Owner Manage Users Tests', () => {
     await expect(usersPage.editHeading).toBeVisible();
 
     // [step 4] Email, который уже использует другой юзер → exp ошибка сохранения
-    await usersPage.fillEditForm({ email: CREDENTIALS.owner.email });
+    await usersPage.fillEditForm({ email: CREDENTIALS.usersOwner.email });
     await usersPage.save();
     await expect(usersPage.updateErrorToast, 'Email of another user should be rejected').toBeVisible({ timeout: TIMEOUTS.long });
 

@@ -27,7 +27,7 @@ test.describe('Owner Coach Tests', () => {
   });
 
   test.beforeEach(async ({ loginAs }) => {
-    await loginAs('owner');
+    await loginAs('usersOwner');
   });
 
   /**
