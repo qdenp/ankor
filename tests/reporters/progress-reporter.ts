@@ -9,7 +9,11 @@ import type { FullConfig, Reporter, Suite, TestCase, TestResult } from '@playwri
  * из названия теста; файл перезаписывается целиком при каждом событии.
  */
 
-const SUMMARY_FILE = path.join('reports', 'progress.txt');
+/**
+ * ANKOR_PROGRESS_FILE — писать сводку в другое место: прогоны в отдельном ворктри пишут в reports/progress.txt основной папки,
+ * чтобы файл открывался в окне редактора пользователя (в окне ворктри его никто не открывал)
+ */
+const SUMMARY_FILE = process.env.ANKOR_PROGRESS_FILE ?? path.join('reports', 'progress.txt');
 
 interface Failure {
   role: string;
@@ -50,7 +54,8 @@ const shortTitle = (test: TestCase): string => {
 class ProgressReporter implements Reporter {
   private readonly roles = new Map<string, RoleState>();
   private readonly failures: Failure[] = [];
-  private finished = false;
+  private readonly startedAt = Date.now();
+  private finishedAt?: number;
 
   onBegin(_config: FullConfig, suite: Suite): void {
     for (const test of suite.allTests()) this.role(roleOf(test)).total++;
@@ -97,7 +102,7 @@ class ProgressReporter implements Reporter {
   }
 
   onEnd(): void {
-    this.finished = true;
+    this.finishedAt = Date.now();
     this.write();
   }
 
@@ -112,7 +117,7 @@ class ProgressReporter implements Reporter {
 
   private write(): void {
     fs.mkdirSync(path.dirname(SUMMARY_FILE), { recursive: true });
-    fs.writeFileSync(SUMMARY_FILE, renderSummary([...this.roles.values()], this.failures, this.finished));
+    fs.writeFileSync(SUMMARY_FILE, renderSummary([...this.roles.values()], this.failures, this.startedAt, this.finishedAt));
   }
 }
 
@@ -121,7 +126,7 @@ function roleOf(test: TestCase): string {
   return test.titlePath()[1] ?? 'tests';
 }
 
-function renderSummary(states: RoleState[], failures: Failure[], finished: boolean): string {
+function renderSummary(states: RoleState[], failures: Failure[], startedAt: number, finishedAt?: number): string {
   const now = Date.now();
   const roleWidth = Math.max(...states.map((s) => s.role.length));
   const lines = states.map((s) => {
@@ -143,7 +148,8 @@ function renderSummary(states: RoleState[], failures: Failure[], finished: boole
   const failureLines = failures.map((f) => `  ${f.role.padEnd(roleWidth)}  x ${f.title} (attempt ${f.attempt})\n${' '.repeat(roleWidth + 6)}${f.error}`);
 
   return [
-    `${finished ? 'FINISHED' : 'RUNNING'} — updated ${new Date(now).toLocaleTimeString()}`,
+    // Общее время всего прогона (не роли): роли заканчиваются в разное время, и строка роли его не показывает
+    `${finishedAt ? `FINISHED in ${formatDuration(finishedAt - startedAt)}` : `RUNNING ${formatDuration(now - startedAt)}`} — updated ${new Date(now).toLocaleTimeString()}`,
     '',
     ...lines,
     ...(failureLines.length ? ['', 'FAILED ATTEMPTS:', ...failureLines] : []),
