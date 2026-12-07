@@ -11,11 +11,12 @@ Bash/PowerShell tool обрывает команду через 120 с; зада
 Stop-Process -Name npx, node -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force reports | Out-Null   # `>` сам папку не создаёт
 Remove-Item Env:NO_COLOR -ErrorAction SilentlyContinue  # иначе Node на каждый воркер пишет предупреждение в лог
+code -r reports\progress.txt                           # открыть пользователю сводку ТЕКУЩЕЙ папки/ворктри (файл создать заранее): у каждого ворктри свой reports/
 npm run test:all 2>&1 > reports\test-output.log         # или npm run test:<роль>
 ```
 
 - **Сводку открывать не нужно:** `pretest:*` сам открывает `progress.txt` в VS Code (`code <файл>` без `-r`; `ANKOR_NO_OPEN_PROGRESS=1` — не открывать).
-- **Ход прогона:** `reports/progress.txt` — по роли `N/M`, `ok/x/-`, текущий тест, ниже упавшие попытки; первая строка `RUNNING` / `FINISHED`. Подробности — `reports/test-output.log` (`[N/M]` — старт теста, `ok N` / `x N` / `- N` — итог; в `test:all` строки помечены `[owner]`, `[coach]`…).
+- **Ход прогона:** `reports/progress.txt` — по роли `N/M`, `ok/x/-`, текущие тесты (воркеров несколько), ниже упавшие попытки; первая строка `RUNNING` / `FINISHED`. Подробности — `reports/test-output.log` (`[N/M]` — старт теста, `ok N` / `x N` / `- N` — итог; в `test:all` строки помечены `[owner]`, `[coach]`…).
 - **Не работает:** запуск без `timeout`, `Start-Job` (файл не пишется), `Tee-Object` (блокируется). Скрытый `Start-Process powershell …` — только по просьбе пользователя.
 - Папки результатов чистить не нужно: `allure-results/` очищают сами `npm run test:*` (хуки `pretest:*`, `scripts/clean-results.mjs`), `test-results/<роль>` — Playwright в начале прогона. Для выгрузки вручную: `npx allure generate --clean -o allure-report`, архив `allure-results.zip`.
 
@@ -23,17 +24,17 @@ npm run test:all 2>&1 > reports\test-output.log         # или npm run test:<�
 
 | Что | Команда |
 |---|---|
-| Все роли параллельно | `npm run test:all` |
+| Все роли одним пулом воркеров | `npm run test:all` |
 | Одна роль | `npm run test:owner` / `sysadmin` / `coach` / `parent` / `athlete` |
 | Один тест | `npm run test:owner -- --grep "should edit parent"` (`--` обязателен) |
-| Файл(ы) | `npx playwright test tests/specs/owner/07-parents.spec.ts --project=owner --workers 1` (+ `npm run typecheck` вручную; `allure-results` не очищается) |
+| Файл(ы) | `npx playwright test tests/specs/owner/07-parents.spec.ts --project=owner` (+ `npm run typecheck` вручную; `allure-results` не очищается) |
 | Подготовка нового стенда | `npm run stand:bootstrap` (идемпотентно, вне `test:all` и CI; `docs/stand-bootstrap.md`); служебное — `npm run test:setup -- --grep "<тест>"` |
 | Проверки | `npm run typecheck`, `npm run lint` |
 | Повторные прогоны | `npm run test:repeat -- <N> [--pause <сек>]` — N раз `test:all` с паузой (по умолчанию 3 и 60 с), логи `reports/repeat/`; `timeout` под все прогоны |
 | Нестабильные тесты | `npm run flaky [-- --days 30]` — по `reports/flaky-history.jsonl`, его дописывает каждый прогон (упал и прошёл на ретрае — flaky) |
-| HTML-отчёт роли | `npx playwright show-report reports/html/owner` |
+| HTML-отчёт | `npx playwright show-report reports/html/owner` (одна роль) или `reports/html/all` (`test:all`) |
 
-`--workers 1` обязателен: в конфиге `fullyParallel: true`, и logout отозвал бы сессию соседнего теста. `npm run test:*` сами запускают `typecheck` (хуки `pretest:*`).
+Число воркеров не задаём: Playwright берёт половину ядер, свободный воркер берёт следующий тест любой роли; `--workers N` — только чтобы воспроизвести проблему. `npm run test:*` сами запускают `typecheck` (хуки `pretest:*`).
 
 ## 1. Процесс: цепочка скиллов
 
@@ -107,8 +108,8 @@ test('should create plan and see in My Plans', async ({ page }) => {
 
 ## 7. Роли и параллельность
 
-- `tests/specs/<роль>/` — owner, sysadmin, coach, parent, athlete; проект Playwright = папка. Тест лежит в папке той роли, под которой логинится (logout роли отзывает все её сессии, в том числе в чужом проекте).
-- Роли идут параллельно, внутри роли — последовательно: `test.describe.configure({ mode: 'serial' })`.
+- `tests/specs/<роль>/` — owner, sysadmin, coach, parent, athlete; проект Playwright = папка. Тест лежит в папке той роли, под которой логинится (logout отзывает все сессии пользователя на сервере — поэтому logout делает только `99-auth` под отдельным `logoutAdmin`; вход одного пользователя на нескольких воркерах безопасен).
+- Параллельно идёт всё: тесты любых ролей и группы одной роли — на любых воркерах. Последовательна только цепочка внутри одной группы (create → view → edit): `test.describe.configure({ mode: 'serial' })`. Условие — группы не делят записи (§9).
 - `retries: 2` в конфиге; свои ретраи не добавлять. Группа с неудаляемыми действиями (Submit оценки) — `retries: 0`: ретрай serial-группы повторяет её целиком.
 
 ## 8. Авторизация

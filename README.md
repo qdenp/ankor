@@ -24,23 +24,21 @@ plus-адреса ящика, задавать их не нужно. Значе�
 
 ```bash
 npm run typecheck                                            # 0 ошибок
-npx playwright test tests/specs/owner/02-homepage.spec.ts --project=owner --workers 1
+npx playwright test tests/specs/owner/02-homepage.spec.ts --project=owner
 ```
 
 ## Запуск тестов
 
 ```bash
 npm run test:owner        # одна роль: owner | sysadmin | coach | parent | athlete
-npm run test:all          # все роли параллельно (~10 мин)
+npm run test:all          # все роли одним пулом воркеров
 npm run test:owner -- --grep "should edit parent"   # один тест; "--" обязателен
-npx playwright show-report reports/html/owner       # HTML-отчёт роли (у каждой роли своя папка)
+npx playwright show-report reports/html/owner       # HTML-отчёт роли (reports/html/all — после test:all)
 # во время прогона: reports/progress.txt — сводка по ролям (N/M, ok/x/-, текущий тест, упавшие попытки)
 ```
 
 - Перед каждым `npm run test:*` автоматически запускается `npm run typecheck`. При ошибке типов тесты не стартуют.
-- Запуская файлы напрямую через `npx playwright test …`, всегда добавляйте `--project=<роль> --workers 1`.
-  В конфиге `fullyParallel: true`: без `--workers 1` тесты пойдут параллельно, и logout из `99-auth`
-  отзовёт сессию посреди соседнего теста.
+- Файлы напрямую: `npx playwright test <файл> --project=<роль>`. Число воркеров не задаётся: тесты идут на всех свободных, группы тестов не делят записи (AGENTS §9), а logout вынесен на отдельного пользователя (`99-auth`).
 
 ## CI (GitHub Actions)
 

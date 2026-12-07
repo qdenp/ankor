@@ -70,23 +70,21 @@ jobs:
         uses: allure-framework/setup-allurectl@v1
 
       - name: Write run script
-        # Роли параллельно, внутри роли — строго последовательно (--workers 1), как npm run test:all.
-        # Репортеры задаются здесь: в CI конфиг пишет только HTML, а для TestOps нужен allure-playwright.
+        # Выбранные роли — один запуск с общим пулом воркеров (как npm run test:all): число воркеров не задаётся,
+        # свободный воркер берёт тест любой роли. Репортеры задаются здесь: в CI конфиг пишет только HTML,
+        # а для TestOps нужен allure-playwright.
         run: |
           cat > run-roles.sh <<'EOF'
           #!/usr/bin/env bash
           set -u
-          pids=()
-          for role in $ROLES; do
-            npx playwright test --project="$role" --workers 1 --reporter=list,allure-playwright > "e2e-$role.log" 2>&1 &
-            pids+=("$!:$role")
-          done
-          status=0
-          for entry in "${pids[@]}"; do
-            pid="${entry%%:*}"; role="${entry#*:}"
-            if wait "$pid"; then echo "PASS  $role"; else echo "FAIL  $role"; status=1; fi
-            echo "----- $role -----"; tail -n 40 "e2e-$role.log"
-          done
+          args=()
+          for role in $ROLES; do args+=("--project=$role"); done
+          if npx playwright test "${args[@]}" --reporter=list,allure-playwright > e2e.log 2>&1; then
+            echo "PASS  $ROLES"; status=0
+          else
+            echo "FAIL  $ROLES"; status=1
+          fi
+          tail -n 60 e2e.log
           exit $status
           EOF
           chmod +x run-roles.sh
@@ -109,7 +107,7 @@ jobs:
         with:
           name: e2e-results-${{ github.run_number }}
           path: |
-            e2e-*.log
+            e2e.log
             test-results/
             allure-results/
           retention-days: 14

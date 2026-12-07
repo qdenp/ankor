@@ -1,10 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Роль — из --project=<роль> (npm run test:<роль>, CI). У каждой роли свои HTML-отчёт и артефакты:
-// test:all запускает 5 процессов, и с общей папкой они затирали друг другу отчёт и скриншоты/трейсы.
-// Воркеры перечитывают конфиг без --project в argv — роль им передаётся через окружение главного процесса.
-const projectArg = process.argv.find((a) => a.startsWith('--project='));
-const role = projectArg ? projectArg.split('=')[1] : (process.env.ANKOR_PW_ROLE ?? 'all');
+// Папка отчётов и артефактов: имя роли, если запущена одна (--project=<роль>), иначе `all` (test:all — одна общая сессия
+// всех ролей). Воркеры перечитывают конфиг без --project в argv — значение им передаётся через окружение главного процесса.
+const projectArgs = process.argv.filter((a) => a.startsWith('--project=')).map((a) => a.split('=')[1]);
+const role = projectArgs.length === 1 ? projectArgs[0] : projectArgs.length > 1 ? 'all' : (process.env.ANKOR_PW_ROLE ?? 'all');
 process.env.ANKOR_PW_ROLE = role;
 
 /**
@@ -31,13 +30,9 @@ export default defineConfig({
   /* Retry on flaky tests (network errors, timing issues) */
   retries: 2,
 
-  // ⚠️ НЕ МЕНЯЙ ЭТОТ ФАЙЛ — workers задаются через CLI (npm run test:*), а не здесь.
-  // Каждая роль запускается отдельно: "playwright test --project=owner --workers 1"
-  // Это гарантирует строго 1 воркер на роль (тесты внутри serial идут последовательно).
-  // Параллельность между ролями обеспечивается concurrently в test:all.
-  // Глобальное ограничение workers = количеству ролей — неправильно: роли добавляются,
-  // а запуск может быть только части ролей. Ограничение задаётся на уровне CLI.
-  workers: process.env.CI ? 1 : undefined,
+  // Число воркеров не задаётся: Playwright берёт половину ядер, и в одном пуле идут тесты всех ролей (test:all) —
+  // свободный воркер берёт следующий тест любой роли. Это безопасно, пока группы тестов (serial-describe) не делят записи
+  // и logout вынесен на отдельного пользователя (AGENTS §7, §8, §9). Явное число — только в CLI (`--workers N`).
 
   // Локально line + list вместе намеренно: line при старте теста пишет [N/M] (прогресс),
   // list по завершении — ok/x/- N (результат). В файл лог пишет перенаправление
@@ -47,7 +42,7 @@ export default defineConfig({
     : [
         ['line'],
         ['list'],
-        // Короткая сводка в реальном времени по всем ролям: reports/progress.txt
+        // Короткая сводка в реальном времени по ролям (проектам): reports/progress.txt
         ['./tests/reporters/progress-reporter.ts'],
         // История итогов тестов для `npm run flaky` (статистика нестабильных): reports/flaky-history.jsonl
         ['./tests/reporters/flaky-reporter.ts'],
