@@ -146,20 +146,31 @@ async function ensureRole(page: Page, user: Person, role: 'Admin' | 'Owner'): Pr
 }
 
 /**
- * Отчёт оценки команды, если у атлета ещё нет ни одного: Submit неудаляем, поэтому только при отсутствии.
- * Submit оценивает всю команду. Отчёты на странице новыми вперёд: отчёт, созданный раньше всех (первым в bootstrap),
- * при росте числа отчётов уходит на последнюю страницу — тогда искать его надо там (olderPages); пока отчётов меньше
- * страницы, пагинации нет
+ * Есть ли у атлета хоть один отчёт — по его собственному списку, под ним самим в отдельном контексте браузера.
+ * Список отчётов организации для owner показывает только последние 20: старый отчёт атлета вытесняется новыми Submit
+ * (их каждый прогон 12-evaluations), и по списку owner'а его уже не найти — bootstrap отправил бы лишний неудаляемый
+ * отчёт. Атлет видит только свои отчёты, их немного.
  */
-async function ensureReport(page: Page, athleteName: string, team: string, skill: string, olderPages = false): Promise<void> {
-  const evaluationPage = new EvaluationPage(page);
-  const card = evaluationPage.getReportCardsOfAthlete(athleteName).first();
-  await evaluationPage.gotoReports();
-  if (await appears(card)) return;
-  if (olderPages && (await appears(evaluationPage.reportPageButtons.first()))) {
-    await evaluationPage.goToLastReportsPage();
-    if (await appears(card)) return;
+async function athleteHasReport(browser: Browser, baseURL: string | undefined, athlete: Person): Promise<boolean> {
+  const context = await browser.newContext({ baseURL });
+  try {
+    const tab = await context.newPage();
+    await signIn(tab, athlete.email, PASSWORD);
+    const evaluationPage = new EvaluationPage(tab);
+    await evaluationPage.gotoReports();
+    return await appears(evaluationPage.reportCards.first());
+  } finally {
+    await context.close();
   }
+}
+
+/**
+ * Отчёт оценки команды, если у атлета ещё нет ни одного: Submit неудаляем, поэтому только при отсутствии (athleteHasReport).
+ * Submit оценивает всю команду, поэтому у каждого оцениваемого атлета своя команда. Выполняется под owner (page).
+ */
+async function ensureReport(page: Page, browser: Browser, baseURL: string | undefined, athlete: Person, team: string, skill: string): Promise<void> {
+  if (await athleteHasReport(browser, baseURL, athlete)) return;
+  const evaluationPage = new EvaluationPage(page);
   await evaluationPage.goto();
   await evaluationPage.clickNewEvaluation();
   await evaluationPage.selectScorecardTemplate(STAND.evaluationTemplate.name);
@@ -168,8 +179,9 @@ async function ensureReport(page: Page, athleteName: string, team: string, skill
   await evaluationPage.rateCategory(4);
   await evaluationPage.waitForSubmitEnabled();
   await evaluationPage.submit();
+  // Новый отчёт — самый новый в списке организации, значит на первой странице
   await evaluationPage.gotoReports();
-  await expect(evaluationPage.getReportCardsOfAthlete(athleteName).first()).toBeVisible({ timeout: TIMEOUTS.long });
+  await expect(evaluationPage.getReportCardsOfAthlete(athlete.name).first()).toBeVisible({ timeout: TIMEOUTS.long });
 }
 
 /** Видит ли приглашённый план на вкладке Invited: вход под ним в отдельном контексте браузера */
@@ -276,14 +288,14 @@ test.describe('Bootstrap test stand', () => {
     await ensureParent(page, PEOPLE.twoOrgsParent, [PEOPLE.twoOrgsAthlete.name]);
   });
 
-  test('first evaluation reports of the role athlete and the evaluated athlete', async ({ page }) => {
+  test('first evaluation reports of the role athlete and the evaluated athlete', async ({ page, browser, baseURL }) => {
     // Тесты 17-evaluation-reports видят отчёты обоих атлетов, не дожидаясь Submit из 12-evaluations (роли идут
     // параллельно). Submit оценивает всю команду, поэтому у каждого атлета своя команда
     await signIn(page, PEOPLE.owner.email, PASSWORD);
-    await ensureReport(page, PEOPLE.athlete.name, STAND.teams.main, STAND.evaluationTemplate.skills[0], true);
-    await ensureReport(page, PEOPLE.evaluatedAthlete.name, STAND.teams.evaluated, STAND.evaluationTemplate.skills[0], true);
+    await ensureReport(page, browser, baseURL, PEOPLE.athlete, STAND.teams.main, STAND.evaluationTemplate.skills[0]);
+    await ensureReport(page, browser, baseURL, PEOPLE.evaluatedAthlete, STAND.teams.evaluated, STAND.evaluationTemplate.skills[0]);
     // У Workout Athlete отчёт должен быть до теста 71563: тест ждёт, пока самый новый отчёт атлета сменится
-    await ensureReport(page, PEOPLE.workoutAthlete.name, STAND.teams.workout, STAND.evaluationTemplate.skills[0], true);
+    await ensureReport(page, browser, baseURL, PEOPLE.workoutAthlete, STAND.teams.workout, STAND.evaluationTemplate.skills[0]);
   });
 
   test('admin and logout admin of the main organization', async ({ page }) => {
@@ -295,12 +307,11 @@ test.describe('Bootstrap test stand', () => {
     await ensureRole(page, PEOPLE.logoutAdmin, 'Admin');
   });
 
-  test('second team athlete with one report and a parent of athletes from two teams', async ({ page }) => {
+  test('second team athlete with one report and a parent of athletes from two teams', async ({ page, browser, baseURL }) => {
     await signIn(page, PEOPLE.owner.email, PASSWORD);
     await ensureAthlete(page, PEOPLE.secondAthlete, STAND.teams.second, 'Male');
     // Единственный отчёт атлета второй команды (71604): во второй команде должен быть только этот атлет.
-    // Его отчёт создан раньше всех — при росте числа отчётов он на последней странице
-    await ensureReport(page, PEOPLE.secondAthlete.name, STAND.teams.second, STAND.evaluationTemplate.skills[3], true);
+    await ensureReport(page, browser, baseURL, PEOPLE.secondAthlete, STAND.teams.second, STAND.evaluationTemplate.skills[3]);
     await ensureParent(page, PEOPLE.multiParent, [PEOPLE.evaluatedAthlete.name, PEOPLE.secondAthlete.name]);
   });
 
