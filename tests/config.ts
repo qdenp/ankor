@@ -80,10 +80,12 @@ export const PEOPLE = {
   evaluatedAthlete: person('athlete-evaluated', 'Evaluated', 'Athlete'),
   /** Его оценивает тест 71563 (Submit ниже 3): отдельный атлет и команда, чтобы Submit двух групп 12-evaluations не пересекались */
   workoutAthlete: person('athlete-workout', 'Workout', 'Athlete'),
-  /** Атлет второй команды с одним отчётом (Submit в bootstrap) — второй ребёнок multiParent (71604) */
+  /** Атлет первой команды с одним отчётом (Submit в bootstrap) — первый ребёнок multiParent (71604); никто его не оценивает */
+  firstAthlete: person('athlete-first', 'First', 'Athlete'),
+  /** Атлет второй команды с одним отчётом (Submit в bootstrap) — второй ребёнок multiParent (71604); никто его не оценивает */
   secondAthlete: person('athlete-second', 'Second', 'Athlete'),
-  /** Родитель двух атлетов из разных команд (71604) */
-  multiParent: person('parent-multi', 'Multi', 'Parent'),
+  /** Родитель двух неоцениваемых атлетов из разных команд (71604) */
+  multiParent: person('parent-pair', 'Pair', 'Parent'),
   /** Роль Admin основной организации (создаётся коучем, роль меняется в Manage Users) */
   admin: person('admin', 'Autotest', 'Admin'),
   /**
@@ -155,6 +157,8 @@ export const STAND = {
     evaluated: 'Autotest Team Evaluated',
     /** Команда Workout Athlete (71563): один атлет, как и в evaluated */
     workout: 'Autotest Team Workout',
+    /** Первая команда для 71604: только First Athlete, который никогда не получает новых отчётов */
+    first: 'Autotest Team A',
     /** Вторая команда: только Second Athlete — Submit оценивает всю команду, лишние атлеты получили бы лишние отчёты */
     second: 'Autotest Team B',
     /** Команда атлета двух организаций в основной организации: отдельная, чтобы его не оценивали тесты команды main */
@@ -201,9 +205,8 @@ export const WORKOUT_ATHLETE = {
 export const ROLE_ATHLETE_NAME = PEOPLE.athlete.name;
 
 /**
- * Данные для 71604 «родитель нескольких атлетов из разных команд»: атлет второй команды с одним отчётом
- * (один Submit в bootstrap) и родитель двух детей — EVALUATED_ATHLETE (команда main) и этого атлета.
- * Вторую команду не удалять и не менять её состав: на ней держится предусловие 71604 «дети из разных команд».
+ * Атлет второй команды с одним отчётом (один Submit в bootstrap) — второй ребёнок родителя 71604.
+ * Команды детей не удалять и не менять их состав: на них держится предусловие 71604 «дети из разных команд».
  */
 export const SECOND_TEAM_ATHLETE = {
   team: STAND.teams.second,
@@ -217,13 +220,17 @@ export const SECOND_TEAM_ATHLETE = {
   evaluationTemplate: STAND.evaluationTemplate.name,
 };
 
+/**
+ * Родитель двух атлетов из разных команд (71604). Дети — First и Second Athlete: у каждого ровно один отчёт (bootstrap),
+ * и никто их не оценивает, поэтому список отчётов родителя не меняется от Submit других тестов.
+ */
 export const MULTI_CHILD_PARENT = {
   firstName: PEOPLE.multiParent.firstName,
   lastName: PEOPLE.multiParent.lastName,
   get email(): string {
     return PEOPLE.multiParent.email;
   },
-  children: [EVALUATED_ATHLETE.name, SECOND_TEAM_ATHLETE.name],
+  children: [PEOPLE.firstAthlete.name, SECOND_TEAM_ATHLETE.name],
 };
 
 /* ======================== Supabase ======================== */
