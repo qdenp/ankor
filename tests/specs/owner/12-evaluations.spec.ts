@@ -3,12 +3,14 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../../fixtures';
 import { EvaluationPage } from '../../pages/evaluation-page';
 import { SignInPage } from '../../pages/sign-in-page';
-import { EVALUATED_ATHLETE, STAND, TIMEOUTS } from '../../config';
+import { EVALUATED_ATHLETE, STAND, TIMEOUTS, WORKOUT_ATHLETE } from '../../config';
 import { recallEntity, rememberEntity } from '../../helpers/test-data-store';
 
 // Данные стенда (bootstrap): шаблон с одной категорией и четырьмя навыками, команда оцениваемого атлета
 const TEMPLATE_NAME = STAND.evaluationTemplate.name;
 const TEAM_NAME = STAND.teams.evaluated;
+// Команда Workout Athlete (71563): своя команда и свой атлет, чтобы Submit этой группы не пересекался с группой выше
+const WORKOUT_TEAM_NAME = STAND.teams.workout;
 const CATEGORY = STAND.evaluationTemplate.category;
 const [SKILL1, SKILL2, SKILL3, SKILL4] = STAND.evaluationTemplate.skills;
 
@@ -24,19 +26,20 @@ async function createDraft(evaluationPage: EvaluationPage, skillName: string, ra
 }
 
 /**
- * Новый отчёт после Submit. Список показывает только последние 20 (счётчик всегда «(20)»), поэтому
- * запоминаем адрес самого нового отчёта до Submit, а после ждём, пока самый новый сменится.
+ * Новый отчёт атлета после Submit. У каждой группы тестов свой атлет и своя команда, поэтому «самый новый отчёт атлета»
+ * не зависит от Submit соседней группы на другом воркере. Отчёты на странице новыми вперёд, список показывает только
+ * последние 20: ищем отчёт самого атлета, а не самый новый в организации. У атлета уже есть отчёт (bootstrap).
  */
-async function newestReportUrl(evaluationPage: EvaluationPage, page: Page): Promise<string> {
+async function newestReportUrl(evaluationPage: EvaluationPage, page: Page, athleteName: string): Promise<string> {
   await evaluationPage.gotoReports();
-  await evaluationPage.openNewestReport();
+  await evaluationPage.openReportOfAthlete(athleteName);
   return page.url();
 }
 
-async function openNewReportAfter(evaluationPage: EvaluationPage, page: Page, previousUrl: string): Promise<void> {
+async function openNewReportAfter(evaluationPage: EvaluationPage, page: Page, athleteName: string, previousUrl: string): Promise<void> {
   await expect(async () => {
     await evaluationPage.gotoReports();
-    await evaluationPage.openNewestReport();
+    await evaluationPage.openReportOfAthlete(athleteName);
     await expect(page).not.toHaveURL(previousUrl);
   }).toPass({ timeout: TIMEOUTS.long });
 }
@@ -57,7 +60,7 @@ test.describe('Owner Evaluation Tests', () => {
     // Cleanup: удалить черновики (In Progress), созданные этим тестом.
     // Отправленные (Submit) оценки становятся отчётами — их в интерфейсе удалить нельзя.
     const evaluationPage = new EvaluationPage(page);
-    await evaluationPage.deleteDraftsCreatedSince(testStartedAt);
+    await evaluationPage.deleteDraftsCreatedSince(testStartedAt, TEAM_NAME);
   });
 
   /**
@@ -234,7 +237,7 @@ test.describe('Owner Evaluation Tests', () => {
     const evaluationPage = new EvaluationPage(page);
     const today = new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
 
-    const newestReportBefore = await newestReportUrl(evaluationPage, page);
+    const newestReportBefore = await newestReportUrl(evaluationPage, page, EVALUATED_ATHLETE.name);
 
     await evaluationPage.goto();
     await evaluationPage.clickNewEvaluation();
@@ -246,7 +249,7 @@ test.describe('Owner Evaluation Tests', () => {
 
     await evaluationPage.submit();
 
-    await openNewReportAfter(evaluationPage, page, newestReportBefore);
+    await openNewReportAfter(evaluationPage, page, EVALUATED_ATHLETE.name, newestReportBefore);
     await expect(evaluationPage.reportContent).toContainText(TEMPLATE_NAME);
     await expect(evaluationPage.reportContent).toContainText(today);
     rememberEntity('owner', 'evaluation-report', { url: page.url() });
@@ -293,16 +296,16 @@ test.describe('Owner Evaluation Workout', () => {
     await allure.allureId('71563');
     const evaluationPage = new EvaluationPage(page);
     const skillName = SKILL3;
-    // Данные атлета — до Submit: без ANKOR_EVAL_ATHLETE_* тест падает раньше, чем создаст неудаляемый отчёт
-    const athlete = { email: EVALUATED_ATHLETE.email, password: EVALUATED_ATHLETE.password };
+    // Данные атлета — до Submit: если их не получить, тест падает раньше, чем создаст неудаляемый отчёт
+    const athlete = { email: WORKOUT_ATHLETE.email, password: WORKOUT_ATHLETE.password };
 
-    const newestReportBefore = await newestReportUrl(evaluationPage, page);
+    const newestReportBefore = await newestReportUrl(evaluationPage, page, WORKOUT_ATHLETE.name);
 
     // [step 1] Оценка категории 2: раскрываются подскиллы, их тоже нужно оценить
     await evaluationPage.goto();
     await evaluationPage.clickNewEvaluation();
     await evaluationPage.selectScorecardTemplate(TEMPLATE_NAME);
-    await evaluationPage.selectTeam(TEAM_NAME);
+    await evaluationPage.selectTeam(WORKOUT_TEAM_NAME);
     await evaluationPage.addSkill(skillName);
     await evaluationPage.rateCategory(2);
     await expect(evaluationPage.subskillsPopupTitle).toBeVisible({ timeout: TIMEOUTS.long });
@@ -311,15 +314,15 @@ test.describe('Owner Evaluation Workout', () => {
     await evaluationPage.waitForSubmitEnabled();
     await evaluationPage.submit();
 
-    await openNewReportAfter(evaluationPage, page, newestReportBefore);
+    await openNewReportAfter(evaluationPage, page, WORKOUT_ATHLETE.name, newestReportBefore);
     const reportUrl = page.url();
 
-    // Это отчёт этого теста: общая оценка в Overview — 2.0, как поставлено. Самый новый отчёт мог бы оказаться
-    // чужим, если кто-то отправил оценку в те же секунды; у отчёта 71562 там 4.0
+    // Это новый отчёт этого теста, а не прежний отчёт атлета: общая оценка в Overview — 2.0, как поставлено
+    // (у отчёта из bootstrap там 4.0)
     await expect(evaluationPage.reportContent, 'Newest report should be the one rated 2 by this test').toContainText(/Overview[\s\S]*?metrics\.\s*2\.0/);
 
     // [step 3] Owner: в отчёте атлета есть рекомендованные дриллы
-    await expect(evaluationPage.reportContent).toContainText(EVALUATED_ATHLETE.name);
+    await expect(evaluationPage.reportContent).toContainText(WORKOUT_ATHLETE.name);
     await expect(evaluationPage.recommendedDrillsHeading).toBeVisible();
     await expect(evaluationPage.recommendedDrillViewButtons.first(), 'Workout drills should be recommended').toBeVisible();
     // После появления дриллов — заглушки нет (сама по себе toBeHidden прошла бы и до рендера блока)
@@ -334,7 +337,7 @@ test.describe('Owner Evaluation Workout', () => {
 
       await signInPage.goto();
       await signInPage.login(athlete.email, athlete.password);
-      await expect(athleteReport.navHome, 'Evaluated athlete should be logged in').toBeVisible({ timeout: TIMEOUTS.long });
+      await expect(athleteReport.navHome, 'Workout athlete should be logged in').toBeVisible({ timeout: TIMEOUTS.long });
 
       await athleteReport.openReport(reportUrl);
       await expect(athleteReport.recommendedDrillsHeading).toBeVisible({ timeout: TIMEOUTS.long });

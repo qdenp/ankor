@@ -78,6 +78,8 @@ export const PEOPLE = {
   athlete: person('athlete', 'Autotest', 'Athlete'),
   /** Его оценивают тесты 12-evaluations; вход под ним — только в отдельном контексте (71563) */
   evaluatedAthlete: person('athlete-evaluated', 'Evaluated', 'Athlete'),
+  /** Его оценивает тест 71563 (Submit ниже 3): отдельный атлет и команда, чтобы Submit двух групп 12-evaluations не пересекались */
+  workoutAthlete: person('athlete-workout', 'Workout', 'Athlete'),
   /** Атлет второй команды с одним отчётом (Submit в bootstrap) — второй ребёнок multiParent (71604) */
   secondAthlete: person('athlete-second', 'Second', 'Athlete'),
   /** Родитель двух атлетов из разных команд (71604) */
@@ -151,6 +153,8 @@ export const STAND = {
      * таблица оценки показывает по колонке и кнопке «Add +» на атлета, а Page Object рассчитан на одну колонку
      */
     evaluated: 'Autotest Team Evaluated',
+    /** Команда Workout Athlete (71563): один атлет, как и в evaluated */
+    workout: 'Autotest Team Workout',
     /** Вторая команда: только Second Athlete — Submit оценивает всю команду, лишние атлеты получили бы лишние отчёты */
     second: 'Autotest Team B',
     /** Команда атлета двух организаций в основной организации: отдельная, чтобы его не оценивали тесты команды main */
@@ -179,6 +183,17 @@ export const EVALUATED_ATHLETE = {
   },
   get password(): string {
     return testPassword('ANKOR_EVAL_ATHLETE_PASSWORD');
+  },
+};
+
+/** Атлет, которого оценивает 71563; вход под ним — в отдельном контексте браузера, как под EVALUATED_ATHLETE */
+export const WORKOUT_ATHLETE = {
+  name: PEOPLE.workoutAthlete.name,
+  get email(): string {
+    return PEOPLE.workoutAthlete.email;
+  },
+  get password(): string {
+    return sharedTestPassword();
   },
 };
 
@@ -262,6 +277,11 @@ export const PLANS = {
   athleteInvited: { name: 'Athlete Invited Plan', invitee: PEOPLE.athlete.name },
   /** План owner, в который приглашён coach: без него вкладка Invited у coach пуста (coach/13-plans, 71644) */
   coachInvited: { name: 'Coach Invited Plan', invitee: PEOPLE.coach.name },
+  /**
+   * План owner основной организации, который дублирует 72628: свой постоянный план, а не план из хранилища соседней группы
+   * тестов (группы идут на разных воркерах). Копии «<имя> (copy)» неудаляемы и копятся по одной за прогон
+   */
+  ownerDuplicateSource: { name: 'Owner Duplicate Source Plan' },
   /** План owner организации пользователей: в него тест 71830 приглашает свежего коуча */
   usersInvited: { name: 'Users Invited Plan', invitee: PEOPLE.usersAthlete.name },
   /**

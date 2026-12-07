@@ -95,7 +95,8 @@ test.describe('Owner Plan Tests', () => {
 
 /**
  * Неудаляемое действие: каждый прогон оставляет у owner копию «<имя> (copy)» (AGENTS §7, §9). Отдельная группа
- * с retries: 0 — ретрай общей serial-группы повторил бы Duplicate.
+ * с retries: 0 — ретрай общей serial-группы повторил бы Duplicate. Дублирует постоянный план стенда, а не план
+ * из хранилища: группы идут на разных воркерах, и план первой группы мог бы ещё не быть создан или переименован.
  */
 test.describe('Owner Plan Duplicate', () => {
   test.describe.configure({ mode: 'serial', retries: 0 });
@@ -107,7 +108,7 @@ test.describe('Owner Plan Duplicate', () => {
   // 72628: Duplicate creates a copy with exact name format
   test('duplicate creates a copy named with (copy) suffix and keeps the original name', async ({ page }) => {
     await allure.allureId('72628');
-    const planName = recallEntity<{ name: string }>('owner', 'plan', CREATE_PLAN_TEST).name;
+    const planName = PLANS.ownerDuplicateSource.name;
     const planPage = new PlanPage(page);
 
     // [step 1] Перейти в Practice Plans > My Plans

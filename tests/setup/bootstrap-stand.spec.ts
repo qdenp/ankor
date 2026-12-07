@@ -188,23 +188,29 @@ async function seesInvitedPlan(browser: Browser, baseURL: string | undefined, in
   }
 }
 
+/** План owner с одним дриллом, если его ещё нет (планы неудаляемы). После вызова открыт список My Plans с поиском по имени */
+async function ensurePlan(page: Page, name: string): Promise<void> {
+  const planPage = new PlanPage(page);
+  await planPage.goto();
+  await planPage.search(name);
+  if (!(await appears(planPage.getPlanCard(name)))) {
+    await planPage.clickNewPlan();
+    await planPage.fillPlanForm({ name });
+    await planPage.addFirstDrill();
+    await planPage.savePlanAndReturnToMyPlans();
+    await planPage.search(name);
+    await expect(planPage.getPlanCard(name)).toBeVisible({ timeout: TIMEOUTS.long });
+  }
+}
+
 /**
  * План owner, в который приглашён пользователь. Создание плана и приглашение проверяются по отдельности: после сбоя
  * между ними (план есть, приглашения нет) повторный запуск не должен считать работу сделанной — вкладка Invited осталась бы
  * пустой, а тесты, которым план нужен, проходили бы впустую
  */
 async function ensureInvitedPlan(page: Page, browser: Browser, baseURL: string | undefined, plan: { name: string; invitee: string }, invitee: Person): Promise<void> {
+  await ensurePlan(page, plan.name);
   const planPage = new PlanPage(page);
-  await planPage.goto();
-  await planPage.search(plan.name);
-  if (!(await appears(planPage.getPlanCard(plan.name)))) {
-    await planPage.clickNewPlan();
-    await planPage.fillPlanForm({ name: plan.name });
-    await planPage.addFirstDrill();
-    await planPage.savePlanAndReturnToMyPlans();
-    await planPage.search(plan.name);
-    await expect(planPage.getPlanCard(plan.name)).toBeVisible({ timeout: TIMEOUTS.long });
-  }
   if (!(await seesInvitedPlan(browser, baseURL, invitee, plan.name))) {
     await planPage.goto();
     await planPage.search(plan.name);
@@ -229,6 +235,7 @@ test.describe('Bootstrap test stand', () => {
     await ensureTeam(page, STAND.teams.main);
     await ensureTeam(page, STAND.teams.evaluated);
     await ensureTeam(page, STAND.teams.second);
+    await ensureTeam(page, STAND.teams.workout);
     await ensureTeam(page, STAND.teams.twoOrgs);
   });
 
@@ -262,6 +269,7 @@ test.describe('Bootstrap test stand', () => {
     await signIn(page, PEOPLE.owner.email, PASSWORD);
     await ensureAthlete(page, PEOPLE.athlete, STAND.teams.main, 'Female');
     await ensureAthlete(page, PEOPLE.evaluatedAthlete, STAND.teams.evaluated, 'Male');
+    await ensureAthlete(page, PEOPLE.workoutAthlete, STAND.teams.workout, 'Male');
     await ensureAthlete(page, PEOPLE.twoOrgsAthlete, STAND.teams.twoOrgs, 'Female');
     await ensureCoach(page, PEOPLE.coach);
     await ensureParent(page, PEOPLE.parent, [PEOPLE.athlete.name]);
@@ -274,6 +282,8 @@ test.describe('Bootstrap test stand', () => {
     await signIn(page, PEOPLE.owner.email, PASSWORD);
     await ensureReport(page, PEOPLE.athlete.name, STAND.teams.main, STAND.evaluationTemplate.skills[0], true);
     await ensureReport(page, PEOPLE.evaluatedAthlete.name, STAND.teams.evaluated, STAND.evaluationTemplate.skills[0], true);
+    // У Workout Athlete отчёт должен быть до теста 71563: тест ждёт, пока самый новый отчёт атлета сменится
+    await ensureReport(page, PEOPLE.workoutAthlete.name, STAND.teams.workout, STAND.evaluationTemplate.skills[0], true);
   });
 
   test('admin and logout admin of the main organization', async ({ page }) => {
@@ -298,6 +308,7 @@ test.describe('Bootstrap test stand', () => {
     await signIn(page, PEOPLE.owner.email, PASSWORD);
     await ensureInvitedPlan(page, browser, baseURL, PLANS.athleteInvited, PEOPLE.athlete);
     await ensureInvitedPlan(page, browser, baseURL, PLANS.coachInvited, PEOPLE.coach);
+    await ensurePlan(page, PLANS.ownerDuplicateSource.name);
   });
 
   test('Prebuilt plan of the sysadmin', async ({ page }) => {

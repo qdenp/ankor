@@ -37,7 +37,7 @@
 
 **Организации** (вид спорта Lacrosse, Coed): «Ankor Autotests» — основная; «Ankor Autotests Edit» — её переименовывает `sysadmin/04-organization`, команда организации — «Autotest Team Edit»; «Ankor Autotests Second» — вторая организация для пользователей с двумя членствами; «Ankor Autotests Users» — для тестов, которые создают пользователей и регистрируют новых (06, 07, 15, 71830, 70943): неудаляемые пользователи не засоряют списки основной организации. В ней команда «Autotest Team Users», атлет `Users Org Athlete` и план «Users Invited Plan» (приглашён этот атлет).
 
-**Команды основной организации:** «Autotest Team Athlete» (Autotest Athlete), «Autotest Team Evaluated» (Evaluated Athlete: его оценивают тесты 12-evaluations), «Autotest Team B» (Second Athlete), «Autotest Team Two Orgs». **В каждой оцениваемой команде ровно один атлет:** Submit оценивает всю команду, а таблица оценки показывает по колонке и кнопке «Add +» на атлета; Page Object оценок рассчитан на одну колонку. Вторая организация — «Autotest Team C».
+**Команды основной организации:** «Autotest Team Athlete» (Autotest Athlete), «Autotest Team Evaluated» (Evaluated Athlete: его оценивают тесты 12-evaluations), «Autotest Team Workout» (Workout Athlete: его оценивает тест 71563 — своя команда, чтобы Submit двух групп 12-evaluations шли параллельно), «Autotest Team B» (Second Athlete), «Autotest Team Two Orgs». **В каждой оцениваемой команде ровно один атлет:** Submit оценивает всю команду, а таблица оценки показывает по колонке и кнопке «Add +» на атлета; Page Object оценок рассчитан на одну колонку. Вторая организация — «Autotest Team C».
 
 **Аккаунты** (`<ящик>+<ключ>@gmail.com`, пароль `ANKOR_TEST_PASSWORD`):
 
@@ -48,6 +48,7 @@
 | `parent` | Autotest Parent | parent, ребёнок — Autotest Athlete |
 | `athlete` | Autotest Athlete | athlete, Team Athlete |
 | `athlete-evaluated` | Evaluated Athlete | athlete, Team Evaluated; его оценивают тесты 12-evaluations |
+| `athlete-workout` | Workout Athlete | athlete, Team Workout; его оценивает тест 71563 (один отчёт из bootstrap, дальше +1 за прогон) |
 | `athlete-second` | Second Athlete | athlete, Team B; один отчёт оценки |
 | `parent-multi` | Multi Parent | parent двух атлетов из разных команд (Evaluated и Second Athlete) |
 | `admin` | Autotest Admin | Admin основной; заведён под Admin-варианты кейсов (пока в тестах не используется) |

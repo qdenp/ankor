@@ -127,6 +127,7 @@ test('should create plan and see in My Plans', async ({ page }) => {
 - Email создаваемых пользователей — `tempEmail('<роль>')` (маркер `+temp-`); созданного тест деактивирует в `afterAll` (`tests/helpers/deactivate-user.ts`). Накопленных — служебный `tests/setup/deactivate-test-users.spec.ts` (постоянные пользователи `PROTECTED_USERS` — из `PEOPLE`).
 - Отчёт оценки неудаляем: Submit — только где нужен отчёт (сейчас 71562 и 71563 и разово — bootstrap для 71604, отчёт Second Athlete); новые Submit — с согласия пользователя.
 - Постоянных пользователей (`PEOPLE`, в том числе «Evaluated Athlete» — его оценивают тесты 12-evaluations) не менять. Организации: «Ankor Autotests» (owner) правит только `owner/04`, «Ankor Autotests Edit» — только `sysadmin/04`; имя возвращать к константе `ORGANIZATIONS`, а не к прочитанному в начале.
+- Группы тестов (serial-describe) не зависят друг от друга: каждая работает со своими записями или с постоянными данными, которые никто не меняет, — тогда они могут идти на разных воркерах одновременно. Связь между группами через `test-data-store` запрещена (Duplicate плана — `PLANS.ownerDuplicateSource`). Группа с Submit — свой атлет и команда (`EVALUATED_ATHLETE`/`STAND.teams.evaluated` для 71562, `WORKOUT_ATHLETE`/`STAND.teams.workout` для 71563); отчёт и черновик ищутся по ним, а не «самый новый в организации».
 - Тесты разных ролей не меняют одну запись. Правки инфраструктуры проверять на спеках, которые ничего не создают (`*-homepage`, `*-permissions`).
 
 ## 10. Предметная область
