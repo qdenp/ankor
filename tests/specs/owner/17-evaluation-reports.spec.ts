@@ -1,7 +1,7 @@
 import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { EvaluationPage } from '../../pages/evaluation-page';
-import { EVALUATED_ATHLETE, ROLE_ATHLETE_NAME, TIMEOUTS } from '../../config';
+import { EVALUATED_ATHLETE, TIMEOUTS, WORKOUT_ATHLETE } from '../../config';
 
 /**
  * 17 — Evaluation Reports для роли Owner.
@@ -15,8 +15,9 @@ test.describe('Owner Evaluation Reports', () => {
 
   /**
    * 71603 Coach/Administrator/Owner видят все завершённые отчёты организации (тот же кейс — coach/17).
-   * «Все» — видны отчёты разных атлетов: самые новые — Evaluated Athlete (их отправляет owner/12-evaluations),
-   * самые старые (последняя страница) — Autotest Athlete. Поиска и фильтра по атлету на странице нет.
+   * «Все» — видны отчёты разных атлетов: Evaluated Athlete и Workout Athlete (их отправляет owner/12-evaluations, по одному
+   * отчёту за прогон — поэтому они всегда среди новых). На самые старые отчёты опираться нельзя: список показывает только
+   * последние 20, и старые отчёты вытесняются. Поиска и фильтра по атлету на странице нет.
    */
   test('owner sees evaluation reports of all athletes of the organization', async ({ page }) => {
     await allure.allureId('71603');
@@ -25,7 +26,6 @@ test.describe('Owner Evaluation Reports', () => {
     await evaluationPage.gotoReports();
     await expect(evaluationPage.getReportCardsOfAthlete(EVALUATED_ATHLETE.name).first()).toBeVisible({ timeout: TIMEOUTS.long });
 
-    await evaluationPage.goToLastReportsPage();
-    await expect(evaluationPage.getReportCardsOfAthlete(ROLE_ATHLETE_NAME).first()).toBeVisible();
+    await expect(evaluationPage.getReportCardsOfAthlete(WORKOUT_ATHLETE.name).first()).toBeVisible();
   });
 });
