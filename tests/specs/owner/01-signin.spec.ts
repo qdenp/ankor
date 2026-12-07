@@ -164,9 +164,11 @@ test.describe('Sign In', () => {
         await resetPage.setNewPassword(newPassword);
         await expect(resetPage.passwordUpdatedMessage).toBeVisible({ timeout: TIMEOUTS.long });
 
-        // [step 5-6] Перейти на логин (кнопка Back to sign in: ссылка из письма уже вошла в приложение, прямой переход на /sign-in
-        // увёл бы на главную), ввести старый пароль → ошибка
-        await resetPage.backToSignInButton.click();
+        // [step 5-6] Перейти на логин и ввести старый пароль → ошибка. Ссылка из письма уже вошла в приложение: «Back to sign in»
+        // ведёт на главную, поэтому сначала выход (аккаунт отдельный — его выход никому не мешает)
+        await resetPage.backToSignInLink.click();
+        await expect(new HomePage(page).navHome, 'The reset link signs the user in').toBeVisible({ timeout: TIMEOUTS.long });
+        await new HomePage(page).logout();
         await expect(signInPage.welcomeHeading).toBeVisible({ timeout: TIMEOUTS.long });
         await signInPage.login(user.email, sharedTestPassword());
         await expect(signInPage.errorAlert).toHaveText('Invalid login credentials', { timeout: TIMEOUTS.long });
