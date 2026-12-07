@@ -3,7 +3,7 @@ import { test, expect } from '../../fixtures';
 import { ParentPage } from '../../pages/parent-page';
 import { SignInPage } from '../../pages/sign-in-page';
 import { HomePage } from '../../pages/home-page';
-import { CREDENTIALS, ROLE_ATHLETE_NAME, TIMEOUTS, tempEmail } from '../../config';
+import { CREDENTIALS, PEOPLE, TIMEOUTS, tempEmail } from '../../config';
 import { forgetEntity, recallEntity, rememberEntity } from '../../helpers/test-data-store';
 import { deactivateCreatedUser } from '../../helpers/deactivate-user';
 
@@ -30,7 +30,7 @@ test.describe('Owner Parent Tests', () => {
   });
 
   test.beforeEach(async ({ loginAs }) => {
-    await loginAs('owner');
+    await loginAs('usersOwner');
   });
 
   /** @TC-71252 Create parent from add manual */
@@ -62,7 +62,7 @@ test.describe('Owner Parent Tests', () => {
       confirmPassword: parent.password,
     });
     await parentPage.selectRelationship('Mother');
-    await parentPage.selectAthlete(ROLE_ATHLETE_NAME);
+    await parentPage.selectAthlete(PEOPLE.usersAthlete.name);
     // Create → диалог закрылся → список загрузился
     await parentPage.submitNewParent();
 

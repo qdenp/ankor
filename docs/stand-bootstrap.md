@@ -35,7 +35,7 @@
 
 Все имена — константы в `tests/config.ts` (`PEOPLE`, `STAND`, `ORGANIZATIONS`, `PLANS`). Ничего из этого тесты не удаляют.
 
-**Организации** (вид спорта Lacrosse, Coed): «Ankor Autotests» — основная; «Ankor Autotests Edit» — её переименовывает `sysadmin/04-organization`, команда организации — «Autotest Team Edit»; «Ankor Autotests Second» — вторая организация для пользователей с двумя членствами.
+**Организации** (вид спорта Lacrosse, Coed): «Ankor Autotests» — основная; «Ankor Autotests Edit» — её переименовывает `sysadmin/04-organization`, команда организации — «Autotest Team Edit»; «Ankor Autotests Second» — вторая организация для пользователей с двумя членствами; «Ankor Autotests Users» — для тестов, которые создают пользователей и регистрируют новых (06, 07, 15, 71830, 70943): неудаляемые пользователи не засоряют списки основной организации. В ней команда «Autotest Team Users», атлет `Users Org Athlete` и план «Users Invited Plan» (приглашён этот атлет).
 
 **Команды основной организации:** «Autotest Team Athlete» (Autotest Athlete), «Autotest Team Evaluated» (Evaluated Athlete: его оценивают тесты 12-evaluations), «Autotest Team B» (Second Athlete), «Autotest Team Two Orgs». **В каждой оцениваемой команде ровно один атлет:** Submit оценивает всю команду, а таблица оценки показывает по колонке и кнопке «Add +» на атлета; Page Object оценок рассчитан на одну колонку. Вторая организация — «Autotest Team C».
 
@@ -52,6 +52,9 @@
 | `parent-multi` | Multi Parent | parent двух атлетов из разных команд (Evaluated и Second Athlete) |
 | `admin` | Autotest Admin | Admin основной; заведён под Admin-варианты кейсов (пока в тестах не используется) |
 | `admin-logout` | Logout Admin | Admin основной, используется тестом logout (`99-auth`): logout отзывает все сессии аккаунта, поэтому под основной ролью его не делаем. Admin, а не второй Owner: список организаций показывает админом одного из owner и подменил бы «Autotest Owner» |
+| `owner-users` | Users Org Owner | owner «Ankor Autotests Users» (`loginAs('usersOwner')`) |
+| `athlete-users` | Users Org Athlete | athlete «Ankor Autotests Users»: к нему тест создания родителя привязывает родителя |
+| `forgot-password-users` | Forgot Password | coach «Ankor Autotests Users» для 70943: тест меняет ему пароль и возвращает общий |
 | `owner-edit-org` | Edit Org Owner | owner «Ankor Autotests Edit» |
 | `owner-second-org` | Second Org Owner | owner «Ankor Autotests Second» |
 | `athlete-two-orgs` | Two Orgs Athlete | athlete в основной и во второй организации |
@@ -85,6 +88,7 @@
 - Окно выбора навыков в оценке показывает по одному пункту на видео: навыкам шаблона нужны разные видео.
 - Импорт атлетов требует колонку `position` (например, «Attack»), хотя в шаблоне CSV она без пометки обязательности.
 - Пустой результат поиска таблица показывает без строки заголовков.
+- Первый вход в только что созданную организацию бывает медленным: шаг bootstrap мог упасть на ожидании страницы Plans — повторный запуск проходит.
 - Команду атлета изменить нельзя (поле не редактируется): атлет не в той команде — это новый аккаунт, старый «выводят из оборота» (смена email и имени на «Retired AccountN», деактивация). Команды без атлетов можно удалять, с атлетами — только переименовывать.
 - Оценка показывает один столбец и один «Add +» на атлета: у оцениваемой команды должен быть ровно один атлет.
 - Список организаций показывает в колонке «Admin» одного пользователя организации — предположительно первого зарегистрированного owner/admin (при его деактивации — следующего по порядку регистрации; не проверено). Поэтому постоянный логаут-аккаунт заведён как Admin, а не второй Owner: иначе столбец показал бы его вместо «Autotest Owner» (так упали 9 тестов).

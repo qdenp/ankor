@@ -141,18 +141,18 @@ test.describe('Owner Plan Invitation Email', () => {
 
     try {
       await createTempCoach(browser, baseURL, invitee);
-      await loginAs('owner');
+      await loginAs('usersOwner');
       const planPage = new PlanPage(page);
       await planPage.goto();
-      await planPage.search(PLANS.athleteInvited.name);
-      await planPage.viewPlan(PLANS.athleteInvited.name);
+      await planPage.search(PLANS.usersInvited.name);
+      await planPage.viewPlan(PLANS.usersInvited.name);
 
       const sharedAt = new Date();
       await planPage.inviteUser(invitee.fullName);
 
       // Письмо приглашённому: тема, кто и каким планом поделился, ссылка на план
       const mail = await waitForEmail({ to: invitee.email, since: sharedAt, subject: "You've been invited to a practice plan" });
-      expect(mail.text).toContain(`${PEOPLE.owner.name} shared the practice plan "${PLANS.athleteInvited.name}" with you`);
+      expect(mail.text).toContain(`${PEOPLE.usersOwner.name} shared the practice plan "${PLANS.usersInvited.name}" with you`);
       expect(findLink(mail, '/practice-plans/'), 'The link should lead to the plan on the stand').toContain(baseURL!);
     } finally {
       await deactivateUserIfActive(browser, baseURL, invitee.emailKey);

@@ -283,8 +283,6 @@ test.describe('Bootstrap test stand', () => {
     await ensureRole(page, PEOPLE.admin, 'Admin');
     await ensureCoach(page, PEOPLE.logoutAdmin);
     await ensureRole(page, PEOPLE.logoutAdmin, 'Admin');
-    // Для проверки писем восстановления пароля (70943): отдельный аккаунт, чтобы смена пароля не задела роли тестов
-    await ensureCoach(page, PEOPLE.forgotPasswordUser);
   });
 
   test('second team athlete with one report and a parent of athletes from two teams', async ({ page }) => {
@@ -324,6 +322,17 @@ test.describe('Bootstrap test stand', () => {
 
   test('organization for the sysadmin rename test', async ({ browser, baseURL }) => {
     await ensureOrganization(browser, baseURL, PEOPLE.editOrgOwner, ORGANIZATIONS.sysadminEdit.name, STAND.teams.editOrg);
+  });
+
+  test('organization for tests that create users', async ({ page, browser, baseURL }) => {
+    // Тесты создания пользователей и регистраций (06, 07, 15, 71830, 70943) работают здесь, чтобы неудаляемые пользователи
+    // не засоряли списки основной организации
+    await ensureOrganization(browser, baseURL, PEOPLE.usersOwner, ORGANIZATIONS.users.name, STAND.teams.users);
+    await signIn(page, PEOPLE.usersOwner.email, PASSWORD);
+    await ensureAthlete(page, PEOPLE.usersAthlete, STAND.teams.users, 'Male');
+    // Для проверки писем восстановления пароля (70943): отдельный аккаунт, чтобы смена пароля не задела роли тестов
+    await ensureCoach(page, PEOPLE.forgotPasswordUser);
+    await ensureInvitedPlan(page, browser, baseURL, PLANS.usersInvited, PEOPLE.usersAthlete);
   });
 
   test('second organization with an athlete and a parent of two organizations', async ({ page, browser, baseURL }) => {

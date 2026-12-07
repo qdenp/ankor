@@ -46,8 +46,8 @@ export async function createTempCoach(browser: Browser, baseURL: string | undefi
     const signInPage = new SignInPage(tab);
     const coachPage = new CoachPage(tab);
     await signInPage.goto();
-    await signInPage.login(CREDENTIALS.owner.email, CREDENTIALS.owner.password);
-    await expect(coachPage.navHome, 'Owner should be logged in').toBeVisible({ timeout: TIMEOUTS.long });
+    await signInPage.login(CREDENTIALS.usersOwner.email, CREDENTIALS.usersOwner.password);
+    await expect(coachPage.navHome, 'Users-organization owner should be logged in').toBeVisible({ timeout: TIMEOUTS.long });
     await coachPage.goto();
     await coachPage.clickNewCoach();
     await coachPage.fillCoachForm({

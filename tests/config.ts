@@ -89,8 +89,15 @@ export const PEOPLE = {
    * показывает админом организации одного из её owner — второй owner подменил бы «Autotest Owner» в тестах организаций
    */
   logoutAdmin: person('admin-logout', 'Logout', 'Admin'),
-  /** Коуч основной организации для проверки восстановления пароля (70943): тест меняет ему пароль и возвращает прежний */
-  forgotPasswordUser: person('forgot-password', 'Forgot', 'Password'),
+  /**
+   * Owner организации для тестов, которые создают и деактивируют пользователей и регистрируют новых (06, 07, 15, 71830, 70943):
+   * созданные ими неудаляемые пользователи не засоряют списки основной организации
+   */
+  usersOwner: person('owner-users', 'Users Org', 'Owner'),
+  /** Атлет организации пользователей: к нему привязывает родителя тест создания родителя (71252) */
+  usersAthlete: person('athlete-users', 'Users Org', 'Athlete'),
+  /** Коуч организации пользователей для проверки восстановления пароля (70943): тест меняет ему пароль и возвращает прежний */
+  forgotPasswordUser: person('forgot-password-users', 'Forgot', 'Password'),
   /** Owner организации, которую переименовывает sysadmin/04-organization */
   editOrgOwner: person('owner-edit-org', 'Edit Org', 'Owner'),
   /** Owner второй организации — для пользователей с членством в двух организациях */
@@ -120,6 +127,8 @@ export const CREDENTIALS = {
   athlete: roleCredentials('athlete'),
   /** Отдельный Admin только для теста logout: выход отзывает все сессии аккаунта, у основных ролей они нужны соседним тестам */
   logoutAdmin: { email: PEOPLE.logoutAdmin.email, password: sharedTestPassword() },
+  /** Owner организации пользователей: под ним тесты, создающие пользователей (см. PEOPLE.usersOwner) */
+  usersOwner: { email: PEOPLE.usersOwner.email, password: sharedTestPassword() },
 };
 
 /* ======================== Stand data ======================== */
@@ -148,6 +157,8 @@ export const STAND = {
     twoOrgs: 'Autotest Team Two Orgs',
     secondOrg: 'Autotest Team C',
     editOrg: 'Autotest Team Edit',
+    /** Команда организации пользователей; регистрация организации создаёт её первой */
+    users: 'Autotest Team Users',
   },
   /** Шаблон оценки: одна категория и четыре навыка — по ним тесты 12-evaluations строят черновики и отчёт */
   evaluationTemplate: {
@@ -230,6 +241,8 @@ export const ORGANIZATIONS = {
       return PEOPLE.editOrgOwner.email;
     },
   },
+  /** Организация для тестов создания пользователей и регистраций (owner — PEOPLE.usersOwner) */
+  users: { name: 'Ankor Autotests Users', sport: STAND.sport },
   /** Вторая организация: в ней же состоят twoOrgsAthlete и twoOrgsParent (членство в двух организациях) */
   second: {
     name: 'Ankor Autotests Second',
@@ -249,6 +262,8 @@ export const PLANS = {
   athleteInvited: { name: 'Athlete Invited Plan', invitee: PEOPLE.athlete.name },
   /** План owner, в который приглашён coach: без него вкладка Invited у coach пуста (coach/13-plans, 71644) */
   coachInvited: { name: 'Coach Invited Plan', invitee: PEOPLE.coach.name },
+  /** План owner организации пользователей: в него тест 71830 приглашает свежего коуча */
+  usersInvited: { name: 'Users Invited Plan', invitee: PEOPLE.usersAthlete.name },
   /**
    * Постоянный Prebuilt-план sysadmin: Prebuilt-планы общие для организаций одного вида спорта, поэтому он один
    * на стенд. Его дублирует athlete/13 (72631). Первый план вкладки Prebuilt брать нельзя — при test:all это может
