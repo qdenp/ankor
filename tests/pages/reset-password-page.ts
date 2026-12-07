@@ -14,7 +14,6 @@ export class ResetPasswordPage extends BasePage {
   readonly updateButton: Locator;
   readonly backToSignInLink: Locator;
   readonly passwordUpdatedMessage: Locator;
-  readonly backToSignInButton: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -23,7 +22,6 @@ export class ResetPasswordPage extends BasePage {
     this.confirmPasswordInput = page.getByRole('textbox', { name: 'Confirm new password', exact: true });
     this.updateButton = page.getByRole('button', { name: 'Update password' });
     this.backToSignInLink = page.getByRole('link', { name: 'Back to sign in' });
-    this.backToSignInButton = page.getByRole('button', { name: 'Back to sign in' });
     this.passwordUpdatedMessage = page.getByText('Password updated. You can now sign in with your new password.');
   }
 
