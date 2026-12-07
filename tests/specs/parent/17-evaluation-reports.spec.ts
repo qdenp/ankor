@@ -1,18 +1,18 @@
-import * as allure from 'allure-js-commons';
+﻿import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { EvaluationPage } from '../../pages/evaluation-page';
 import { SignInPage } from '../../pages/sign-in-page';
-import { CREDENTIALS, EVALUATED_ATHLETE, MULTI_CHILD_PARENT, ROLE_ATHLETE_NAME, TIMEOUTS } from '../../config';
+import { CREDENTIALS, MULTI_CHILD_PARENT, ROLE_ATHLETE_NAME, TIMEOUTS } from '../../config';
 
 /**
- * 17 — Evaluation Reports для роли Parent.
+ * 17 вЂ” Evaluation Reports РґР»СЏ СЂРѕР»Рё Parent.
  */
 test.describe('Parent Evaluation Reports', () => {
   test.describe.configure({ mode: 'serial' });
 
   /**
-   * 71602 Parent видит отчёты привязанных к нему атлетов (родитель роли parent — ребёнок Autotest Athlete).
-   * Чужих нет — первой страницы достаточно: самые новые отчёты организации — Evaluated Athlete.
+   * 71602 Parent РІРёРґРёС‚ РѕС‚С‡С‘С‚С‹ РїСЂРёРІСЏР·Р°РЅРЅС‹С… Рє РЅРµРјСѓ Р°С‚Р»РµС‚РѕРІ (СЂРѕРґРёС‚РµР»СЊ СЂРѕР»Рё parent вЂ” СЂРµР±С‘РЅРѕРє Autotest Athlete).
+   * Р§СѓР¶РёС… РЅРµС‚ вЂ” РїРµСЂРІРѕР№ СЃС‚СЂР°РЅРёС†С‹ РґРѕСЃС‚Р°С‚РѕС‡РЅРѕ: СЃР°РјС‹Рµ РЅРѕРІС‹Рµ РѕС‚С‡С‘С‚С‹ РѕСЂРіР°РЅРёР·Р°С†РёРё вЂ” Evaluated Athlete.
    */
   test('parent sees only reports of own athletes', async ({ page, loginAs }) => {
     await allure.allureId('71602');
@@ -29,9 +29,9 @@ test.describe('Parent Evaluation Reports', () => {
   });
 
   /**
-   * 71604 Родитель нескольких атлетов из разных команд переходит к отчётам каждого ребёнка.
-   * Multi Parent (дети Evaluated Athlete, Autotest Team Evaluated, и Second Athlete, Autotest Team B) создаётся tests/setup один раз;
-   * это не роль — вход формой в отдельном контексте (AGENTS §8).
+   * 71604 Р РѕРґРёС‚РµР»СЊ РЅРµСЃРєРѕР»СЊРєРёС… Р°С‚Р»РµС‚РѕРІ РёР· СЂР°Р·РЅС‹С… РєРѕРјР°РЅРґ РїРµСЂРµС…РѕРґРёС‚ Рє РѕС‚С‡С‘С‚Р°Рј РєР°Р¶РґРѕРіРѕ СЂРµР±С‘РЅРєР°.
+   * Pair Parent (РґРµС‚Рё First Athlete, Autotest Team A, Рё Second Athlete, Autotest Team B) СЃРѕР·РґР°С‘С‚СЃСЏ tests/setup РѕРґРёРЅ СЂР°Р·;
+   * РґРµС‚РµР№ РЅРёРєС‚Рѕ РЅРµ РѕС†РµРЅРёРІР°РµС‚ вЂ” Сѓ РєР°Р¶РґРѕРіРѕ СЂРѕРІРЅРѕ РѕРґРёРЅ РѕС‚С‡С‘С‚, Рё Submit РґСЂСѓРіРёС… С‚РµСЃС‚РѕРІ СЃРїРёСЃРѕРє РЅРµ РјРµРЅСЏРµС‚. Р­С‚Рѕ РЅРµ СЂРѕР»СЊ вЂ” РІС…РѕРґ С„РѕСЂРјРѕР№ РІ РѕС‚РґРµР»СЊРЅРѕРј РєРѕРЅС‚РµРєСЃС‚Рµ (AGENTS В§8).
    */
   test('parent of several athletes opens the report of each child', async ({ browser, baseURL }) => {
     await allure.allureId('71604');
@@ -43,31 +43,25 @@ test.describe('Parent Evaluation Reports', () => {
       const [firstChild, secondChild] = MULTI_CHILD_PARENT.children;
 
       await signInPage.goto();
-      // Пароль у всех тестовых аккаунтов один (AGENTS §5)
+      // РџР°СЂРѕР»СЊ Сѓ РІСЃРµС… С‚РµСЃС‚РѕРІС‹С… Р°РєРєР°СѓРЅС‚РѕРІ РѕРґРёРЅ (AGENTS В§5)
       await signInPage.login(MULTI_CHILD_PARENT.email, CREDENTIALS.parent.password);
-      await expect(evaluationPage.navHome, 'Multi Parent should be logged in (created by tests/setup)').toBeVisible({ timeout: TIMEOUTS.long });
+      await expect(evaluationPage.navHome, 'Pair Parent should be logged in (created by tests/setup)').toBeVisible({ timeout: TIMEOUTS.long });
 
-      // [step 1] В списке только отчёты детей этого родителя. Чужие отчёты в организации — только Autotest Athlete,
-      // самые старые, поэтому проверяем и первую, и последнюю страницу (на первой — одни отчёты Evaluated Athlete)
+      // [step 1] Р’ СЃРїРёСЃРєРµ С‚РѕР»СЊРєРѕ РѕС‚С‡С‘С‚С‹ РґРµС‚РµР№ СЌС‚РѕРіРѕ СЂРѕРґРёС‚РµР»СЏ: РїРѕ РѕРґРЅРѕРјСѓ РѕС‚С‡С‘С‚Сѓ Сѓ РєР°Р¶РґРѕРіРѕ, РЅР° РѕРґРЅРѕР№ СЃС‚СЂР°РЅРёС†Рµ
       await evaluationPage.gotoReports();
-      await expect(evaluationPage.getReportCardsOfAthlete(EVALUATED_ATHLETE.name).first()).toBeVisible({ timeout: TIMEOUTS.long });
+      await expect(evaluationPage.getReportCardsOfAthlete(firstChild).first()).toBeVisible({ timeout: TIMEOUTS.long });
+      await expect(evaluationPage.getReportCardsOfAthlete(secondChild).first()).toBeVisible();
       await expect(
         evaluationPage.getReportCardsNotOfAthletes(MULTI_CHILD_PARENT.children),
-        'Only reports of the parent\'s children should be listed (first page)',
-      ).toHaveCount(0);
-      await evaluationPage.goToLastReportsPage();
-      await expect(evaluationPage.getReportCardsOfAthlete(EVALUATED_ATHLETE.name).first()).toBeVisible();
-      await expect(
-        evaluationPage.getReportCardsNotOfAthletes(MULTI_CHILD_PARENT.children),
-        'Only reports of the parent\'s children should be listed (last page)',
+        'Only reports of the children of the parent should be listed',
       ).toHaveCount(0);
 
-      // [step 2] Отчёт ребёнка 1
+      // [step 2] РћС‚С‡С‘С‚ СЂРµР±С‘РЅРєР° 1
       await evaluationPage.gotoReports();
       await evaluationPage.openReportOfAthlete(firstChild);
       await expect(evaluationPage.getReportDetailAthlete(firstChild)).toBeVisible();
 
-      // [step 3] Отчёт ребёнка 2 — у него один отчёт, со временем он уезжает с первой страницы
+      // [step 3] РћС‚С‡С‘С‚ СЂРµР±С‘РЅРєР° 2
       await evaluationPage.gotoReports();
       await evaluationPage.openReportOfAthlete(secondChild);
       await expect(evaluationPage.getReportDetailAthlete(secondChild)).toBeVisible();

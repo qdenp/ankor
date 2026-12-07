@@ -46,7 +46,7 @@ const ORGANIZATIONS_TO_CLEAN = [
   {
     name: ORGANIZATIONS.owner.name,
     owner: CREDENTIALS.owner,
-    keep: [PEOPLE.owner, PEOPLE.coach, PEOPLE.parent, PEOPLE.athlete, PEOPLE.evaluatedAthlete, PEOPLE.workoutAthlete, PEOPLE.secondAthlete, PEOPLE.multiParent, PEOPLE.admin, PEOPLE.logoutAdmin, PEOPLE.twoOrgsAthlete, PEOPLE.twoOrgsParent],
+    keep: [PEOPLE.owner, PEOPLE.coach, PEOPLE.parent, PEOPLE.athlete, PEOPLE.evaluatedAthlete, PEOPLE.workoutAthlete, PEOPLE.firstAthlete, PEOPLE.secondAthlete, PEOPLE.multiParent, PEOPLE.admin, PEOPLE.logoutAdmin, PEOPLE.twoOrgsAthlete, PEOPLE.twoOrgsParent],
   },
   {
     name: ORGANIZATIONS.users.name,

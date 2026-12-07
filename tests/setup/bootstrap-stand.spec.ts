@@ -246,6 +246,7 @@ test.describe('Bootstrap test stand', () => {
     await signIn(page, PEOPLE.owner.email, PASSWORD);
     await ensureTeam(page, STAND.teams.main);
     await ensureTeam(page, STAND.teams.evaluated);
+    await ensureTeam(page, STAND.teams.first);
     await ensureTeam(page, STAND.teams.second);
     await ensureTeam(page, STAND.teams.workout);
     await ensureTeam(page, STAND.teams.twoOrgs);
@@ -307,12 +308,14 @@ test.describe('Bootstrap test stand', () => {
     await ensureRole(page, PEOPLE.logoutAdmin, 'Admin');
   });
 
-  test('second team athlete with one report and a parent of athletes from two teams', async ({ page, browser, baseURL }) => {
+  test('first and second team athletes with one report each and their parent', async ({ page, browser, baseURL }) => {
     await signIn(page, PEOPLE.owner.email, PASSWORD);
+    await ensureAthlete(page, PEOPLE.firstAthlete, STAND.teams.first, 'Female');
+    // Единственные отчёты неоцениваемых атлетов (71604): в каждой из двух команд должен быть только свой атлет.
+    await ensureReport(page, browser, baseURL, PEOPLE.firstAthlete, STAND.teams.first, STAND.evaluationTemplate.skills[0]);
     await ensureAthlete(page, PEOPLE.secondAthlete, STAND.teams.second, 'Male');
-    // Единственный отчёт атлета второй команды (71604): во второй команде должен быть только этот атлет.
     await ensureReport(page, browser, baseURL, PEOPLE.secondAthlete, STAND.teams.second, STAND.evaluationTemplate.skills[3]);
-    await ensureParent(page, PEOPLE.multiParent, [PEOPLE.evaluatedAthlete.name, PEOPLE.secondAthlete.name]);
+    await ensureParent(page, PEOPLE.multiParent, [PEOPLE.firstAthlete.name, PEOPLE.secondAthlete.name]);
   });
 
   test('plans with invited athlete and coach', async ({ page, browser, baseURL }) => {

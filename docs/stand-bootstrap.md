@@ -1,6 +1,6 @@
 # Развёртывание тестовых аккаунтов и данных стенда
 
-Как с нуля подготовить аккаунты и данные, на которых держатся автотесты Ankor: на новом тестовом ящике, на новом стенде или после того, как данные стенда потеряны. Одна команда — `npm run stand:bootstrap` — создаёт всё, чего не хватает, и пропускает то, что уже есть.
+Как с нуля подготовить аккаунты и данные, на которых держатся автотесты Ankor: на новом тестовом ящике, на новом стенде после того, как данные стенда потеряны, или чтобы переехать на свежие организации, когда в текущих накопилось слишком много неудаляемых записей (отчёты, планы, дриллы, деактивированные пользователи): новые организации и аккаунты создаются тем же bootstrap, старые остаются как есть. Документ должен описывать всё, что создаёт bootstrap, — его обновляют вместе с каждым новым постоянным пользователем, командой, планом или другой записью. Одна команда — `npm run stand:bootstrap` — создаёт всё, чего не хватает, и пропускает то, что уже есть.
 
 ## Что понадобится
 
@@ -37,7 +37,7 @@
 
 **Организации** (вид спорта Lacrosse, Coed): «Ankor Autotests» — основная; «Ankor Autotests Edit» — её переименовывает `sysadmin/04-organization`, команда организации — «Autotest Team Edit»; «Ankor Autotests Second» — вторая организация для пользователей с двумя членствами; «Ankor Autotests Users» — для тестов, которые создают пользователей и регистрируют новых (06, 07, 15, 71830, 70943): неудаляемые пользователи не засоряют списки основной организации. В ней команда «Autotest Team Users», атлет `Users Org Athlete` и план «Users Invited Plan» (приглашён этот атлет).
 
-**Команды основной организации:** «Autotest Team Athlete» (Autotest Athlete), «Autotest Team Evaluated» (Evaluated Athlete: его оценивают тесты 12-evaluations), «Autotest Team Workout» (Workout Athlete: его оценивает тест 71563 — своя команда, чтобы Submit двух групп 12-evaluations шли параллельно), «Autotest Team B» (Second Athlete), «Autotest Team Two Orgs». **В каждой оцениваемой команде ровно один атлет:** Submit оценивает всю команду, а таблица оценки показывает по колонке и кнопке «Add +» на атлета; Page Object оценок рассчитан на одну колонку. Вторая организация — «Autotest Team C».
+**Команды основной организации:** «Autotest Team Athlete» (Autotest Athlete), «Autotest Team Evaluated» (Evaluated Athlete: его оценивают тесты 12-evaluations), «Autotest Team Workout» (Workout Athlete: его оценивает тест 71563 — своя команда, чтобы Submit двух групп 12-evaluations шли параллельно), «Autotest Team A» (First Athlete) и «Autotest Team B» (Second Athlete) — дети Pair Parent, их никто не оценивает, «Autotest Team Two Orgs». **В каждой оцениваемой команде ровно один атлет:** Submit оценивает всю команду, а таблица оценки показывает по колонке и кнопке «Add +» на атлета; Page Object оценок рассчитан на одну колонку. Вторая организация — «Autotest Team C».
 
 **Аккаунты** (`<ящик>+<ключ>@gmail.com`, пароль `ANKOR_TEST_PASSWORD`):
 
@@ -49,8 +49,9 @@
 | `athlete` | Autotest Athlete | athlete, Team Athlete |
 | `athlete-evaluated` | Evaluated Athlete | athlete, Team Evaluated; его оценивают тесты 12-evaluations |
 | `athlete-workout` | Workout Athlete | athlete, Team Workout; его оценивает тест 71563 (один отчёт из bootstrap, дальше +1 за прогон) |
-| `athlete-second` | Second Athlete | athlete, Team B; один отчёт оценки |
-| `parent-multi` | Multi Parent | parent двух атлетов из разных команд (Evaluated и Second Athlete) |
+| `athlete-first` | First Athlete | athlete, Team A; один отчёт оценки, никто его не оценивает |
+| `athlete-second` | Second Athlete | athlete, Team B; один отчёт оценки, никто его не оценивает |
+| `parent-pair` | Pair Parent | parent двух неоцениваемых атлетов из разных команд (First и Second Athlete; 71604) |
 | `admin` | Autotest Admin | Admin основной; заведён под Admin-варианты кейсов (пока в тестах не используется) |
 | `admin-logout` | Logout Admin | Admin основной, используется тестом logout (`99-auth`): logout отзывает все сессии аккаунта, поэтому под основной ролью его не делаем. Admin, а не второй Owner: список организаций показывает админом одного из owner и подменил бы «Autotest Owner» |
 | `owner-users` | Users Org Owner | owner «Ankor Autotests Users» (`loginAs('usersOwner')`) |
@@ -64,7 +65,7 @@
 **Прочие данные основной организации:**
 - шаблон оценки «Autotest Evaluation Template»: категория «Category1» и навыки Skill1–Skill4, у каждого своё видео;
 - планы owner: «Athlete Invited Plan» (приглашён Autotest Athlete) и «Coach Invited Plan» (приглашён Autotest Coach);
-- по одному отчёту оценки у Autotest Athlete, Evaluated Athlete (чтобы тесты 17-evaluation-reports не зависели от Submit из 12-evaluations) и Second Athlete (71604): три Submit. Повторный запуск bootstrap их не добавляет: у каждого атлета отчёт ищется на всех страницах списка.
+- по одному отчёту оценки у Autotest Athlete, Evaluated Athlete (чтобы тесты 17-evaluation-reports не зависели от Submit из 12-evaluations) First Athlete и Second Athlete (71604, дети Pair Parent): четыре Submit. Повторный запуск bootstrap их не добавляет: у каждого атлета отчёт ищется на всех страницах списка.
 
 **Общее для стенда:** Prebuilt-план сисадмина «Prebuilt Base Plan»: Prebuilt-планы видны всем организациям одного вида спорта, поэтому он один на стенд.
 
@@ -76,7 +77,7 @@
 - аккаунт есть — если под ним проходит вход по API Supabase (`tests/helpers/supabase-auth.ts`); поиск в списках стенда видит новых пользователей с задержкой, поэтому на него не опираемся;
 - команда, шаблон, план, атлет во второй организации есть — если запись появилась в списке после поиска за 15 секунд;
 - роли Admin и Owner выдаются в Manage Users: пользователь создаётся коучем, затем ему меняется роль;
-- отчёт Second Athlete создаётся, только если его ещё нет (отчёты нельзя удалить);
+- отчёты First и Second Athlete создаются, только если его ещё нет (отчёты нельзя удалить);
 - членство в двух организациях — импортом CSV во второй организации: атлет и родитель с уже существующими email добавляются в неё. Если строка отклонена, шаг падает с текстом причины из файла отклонённых строк.
 
 Добавить новые постоянные данные — новым шагом в этот файл и константой в `config.ts`, а не отдельным разовым тестом.
