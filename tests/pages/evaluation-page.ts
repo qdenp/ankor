@@ -453,17 +453,18 @@ export class EvaluationPage extends BasePage {
   }
 
   /**
-   * Cleanup: удалить черновики (In Progress), созданные начиная с `since` (точность колонки CREATED — минута).
-   * Чужие и более старые записи не трогает. Отправленные оценки в этом списке не видны (они в Evaluation Reports).
+   * Cleanup: удалить черновики (In Progress) команды `team`, созданные начиная с `since` (точность колонки CREATED — минута).
+   * Чужие (другой команды) и более старые записи не трогает: команда у каждой группы тестов своя, так что параллельная
+   * группа не теряет свои черновики. Отправленные оценки в этом списке не видны (они в Evaluation Reports).
    * Новые записи — в начале списка, поэтому достаточно первой страницы.
    */
-  async deleteDraftsCreatedSince(since: Date): Promise<void> {
+  async deleteDraftsCreatedSince(since: Date, team: string): Promise<void> {
     // Запас в 1 минуту: CREATED ставит сервер, `since` — машина с тестами; часы могут расходиться
     const fromMinute = new Date(since.getTime() - 60_000);
     fromMinute.setSeconds(0, 0);
     await this.goto();
 
-    const drafts = this.tableRows.filter({ hasText: 'In Progress' });
+    const drafts = this.tableRows.filter({ hasText: 'In Progress' }).filter({ hasText: team });
     for (let attempt = 0; attempt < 20; attempt++) {
       const texts = await drafts.allInnerTexts();
       const index = texts.findIndex((text) => {
