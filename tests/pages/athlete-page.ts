@@ -122,6 +122,19 @@ export class AthletePage extends BasePage {
     await expect(this.newAthleteHeading).toBeVisible();
   }
 
+  /** Выбор команды в форме Athlete */
+  async selectTeam(team: string): Promise<void> {
+    await this.teamSelect.click();
+    await this.page.getByRole('option', { name: team }).click();
+  }
+
+  /** Выбор пола в форме Athlete */
+  async selectGender(gender: string): Promise<void> {
+    await this.genderSelect.click();
+    // exact: подстрока 'Male' совпала бы и с 'Female'
+    await this.page.getByRole('option', { name: gender, exact: true }).click();
+  }
+
   /** Заполнение формы создания Athlete */
   async fillAthleteForm(params: {
     firstName: string;
@@ -139,11 +152,8 @@ export class AthletePage extends BasePage {
     await this.positionSelect.click();
     await this.positionOptions.first().click();
     await this.emailInput.fill(params.email);
-    await this.teamSelect.click();
-    await this.page.getByRole('option', { name: params.team }).click();
-    await this.genderSelect.click();
-    // exact: подстрока 'Male' совпала бы и с 'Female'
-    await this.page.getByRole('option', { name: params.gender, exact: true }).click();
+    await this.selectTeam(params.team);
+    await this.selectGender(params.gender);
     await this.passwordInput.fill(params.password);
     await this.confirmPasswordInput.fill(params.confirmPassword);
   }

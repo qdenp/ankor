@@ -56,6 +56,7 @@
 | `admin-logout` | Logout Admin | Admin основной, используется тестом logout (`99-auth`): logout отзывает все сессии аккаунта, поэтому под основной ролью его не делаем. Admin, а не второй Owner: список организаций показывает админом одного из owner и подменил бы «Autotest Owner» |
 | `owner-users` | Users Org Owner | owner «Ankor Autotests Users» (`loginAs('usersOwner')`) |
 | `athlete-users` | Users Org Athlete | athlete «Ankor Autotests Users»: к нему тест создания родителя привязывает родителя |
+| `coach-users` | Users Org Coach | coach «Ankor Autotests Users» (`loginAs('usersCoach')`): под ним coach создаёт пользователей (71149) |
 | `forgot-password-users` | Forgot Password | coach «Ankor Autotests Users» для 70943: тест меняет ему пароль и возвращает общий |
 | `owner-edit-org` | Edit Org Owner | owner «Ankor Autotests Edit» |
 | `owner-second-org` | Second Org Owner | owner «Ankor Autotests Second» |
