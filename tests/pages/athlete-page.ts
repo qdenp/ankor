@@ -37,6 +37,11 @@ export class AthletePage extends BasePage {
   readonly chooseCsvButton: Locator;
   readonly importConfirmButton: Locator;
 
+  // Просмотр атлета (Athlete Details)
+  readonly detailsHeading: Locator;
+  readonly teamValue: Locator;
+  readonly parentEmailValue: Locator;
+
 
   constructor(page: Page) {
     super(page);
@@ -47,6 +52,10 @@ export class AthletePage extends BasePage {
     this.createButton = page.getByRole('button', { name: 'Create' });
 
     // Form fields
+    this.detailsHeading = page.getByRole('heading', { name: 'Athlete Details', level: 3 });
+    // На странице просмотра команда — текстовое поле (в форме создания — combobox)
+    this.teamValue = page.getByRole('textbox', { name: 'Team', exact: true });
+    this.parentEmailValue = page.getByRole('textbox', { name: 'Parent email' });
     this.firstNameInput = page.getByRole('textbox', { name: 'First name', exact: true });
     this.lastNameInput = page.getByRole('textbox', { name: 'Last name', exact: true });
     this.graduationYearInput = page.getByRole('spinbutton', { name: 'Graduation year' });
@@ -182,6 +191,14 @@ export class AthletePage extends BasePage {
   async search(text: string): Promise<void> {
     await this.searchInput.click();
     await this.searchInput.fill(text);
+  }
+
+  /** Открыть просмотр атлета: поиск по email → View в его строке */
+  async openDetails(email: string): Promise<void> {
+    await this.search(email);
+    await this.getAthleteRow(email).getByRole('button', { name: 'View' }).click();
+    await expect(this.detailsHeading).toBeVisible({ timeout: TIMEOUTS.long });
+    await this.waitForLoading();
   }
 
   /** Проверка существования Athlete по email */
