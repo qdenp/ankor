@@ -1,6 +1,6 @@
-import { Page, Locator } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
 import { BasePage } from './base-page';
-import { PAGES } from '../config';
+import { PAGES, TIMEOUTS } from '../config';
 
 /**
  * Page Object для страницы регистрации (Sign Up, /sign-up).
@@ -73,6 +73,47 @@ export class SignUpPage extends BasePage {
   async selectRole(roleName: string): Promise<void> {
     await this.roleSelect.click();
     await this.page.getByRole('option', { name: roleName, exact: true }).click();
+  }
+
+  /** Выбор пола в выпадающем списке Gender */
+  async selectGender(gender: string): Promise<void> {
+    await this.genderSelect.click();
+    // exact: подстрока 'Male' совпала бы и с 'Female'
+    await this.page.getByRole('option', { name: gender, exact: true }).click();
+  }
+
+  /** Выбор позиции: список позиций подгружается после ввода кода, первый пункт — заглушка «Select position» */
+  async selectPosition(position: string): Promise<void> {
+    await expect(this.positionSelect).toBeEnabled({ timeout: TIMEOUTS.long });
+    await this.positionSelect.click();
+    await this.page.getByRole('option', { name: position, exact: true }).click();
+  }
+
+  /** Поля, обязательные для атлета (Parent email и Phone number необязательны) */
+  get requiredFields(): Locator[] {
+    return [
+      this.joinCodeInput, this.emailInput, this.genderSelect, this.firstNameInput, this.lastNameInput,
+      this.graduationYearInput, this.positionSelect, this.passwordInput, this.confirmPasswordInput,
+    ];
+  }
+
+  /** Заполнить форму регистрации атлета по join-коду (роль Athlete стоит по умолчанию); без условий и отправки */
+  async fillAthleteRegistration(params: {
+    joinCode: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    gender: string;
+    graduationYear: string;
+    position: string;
+    password: string;
+    parentEmail?: string;
+  }): Promise<void> {
+    await this.joinCodeInput.fill(params.joinCode);
+    await this.fillPersonalInfo({ ...params, confirmPassword: params.password });
+    await this.graduationYearInput.fill(params.graduationYear);
+    await this.selectGender(params.gender);
+    await this.selectPosition(params.position);
   }
 
   /** Заполнение персональных данных */
