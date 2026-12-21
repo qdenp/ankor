@@ -53,6 +53,21 @@ export class OrgSignUpPage extends BasePage {
     this.listOptions = page.getByRole('option');
   }
 
+  /** Шаг 1 (Admin info): заполнить все поля, без перехода дальше */
+  async fillAdminInfo(params: { firstName: string; lastName: string; email: string; phone: string; password: string; confirmPassword: string }): Promise<void> {
+    await this.adminFirstNameInput.fill(params.firstName);
+    await this.adminLastNameInput.fill(params.lastName);
+    await this.adminEmailInput.fill(params.email);
+    await this.adminPhoneInput.fill(params.phone);
+    await this.passwordInput.fill(params.password);
+    await this.confirmPasswordInput.fill(params.confirmPassword);
+  }
+
+  /** Сообщение формы по тексту (ошибка поля или ответ сервера) */
+  getMessage(text: string): Locator {
+    return this.page.getByText(text, { exact: true });
+  }
+
   async goto(): Promise<void> {
     await this.page.goto('/org-signup');
     await this.heading.waitFor();
