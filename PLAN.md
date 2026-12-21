@@ -13,7 +13,6 @@
 С чего продолжать. Новый тест — по цепочке скиллов 01→04 (AGENTS §1); после него — поменять статус кейса ниже и убрать строку отсюда.
 
 **Сначала — ⭐ без блокеров** (не нужны письма, Submit и решения пользователя):
-- Easy join: 71847.
 
 **⭐ с блокерами:** письма (помощник `mailbox.ts` готов, пилот 71830) — 70944, 71564, 71565, 71606, Notification / email (8), Easy Join-регистрации 70977, 70979, 71047, 70980, 71182, 71426; Submit — 72667; второй owner — 73162; 71215 — существующий родитель; остальные — в таблице ниже.
 
@@ -30,11 +29,11 @@
 
 | Feature | Кейсов | ✅ | ⏭️ | ❌ |
 |---|---|---|---|---|
-| Ankor - 1 version | 179 | 79 | 4 | 96 |
+| Ankor - 1 version | 179 | 80 | 4 | 95 |
 | 2 version | 52 | 6 | 0 | 46 |
 | (автоматический кейс) | 1 | 1 | 0 | 0 |
-| **Всего** | **232** | **86** | **4** | **142** |
-| ⭐ Основная регрессия | 90 | 64 | 4 | 22 |
+| **Всего** | **232** | **87** | **4** | **141** |
+| ⭐ Основная регрессия | 90 | 65 | 4 | 21 |
 
 ## Ankor - 1 version
 
@@ -76,11 +75,11 @@
 | 72684 | ⭐ [NEW] Create/edit drill: fields, role permissions, Visibility rules | ⏭️ | owner/10-drills.spec.ts — пропущен: covers only step 2 (create form fields); role and visibility steps are not implemented |
 | 74151 | ⭐ Create drill | ✅ | owner/10-drills.spec.ts |
 
-### Easy join (0/4)
+### Easy join (1/4)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
-| 71847 | ⭐ Easy Join Codes | ❌ |  |
+| 71847 | ⭐ Easy Join Codes | ✅ | owner/14-easy-join.spec.ts — создание кода в организации пользователей, удаление в finally; полей active/disabled в форме нет |
 | 71848 | disabled, inactive, or expired code | ❌ |  |
 | 71849 | Copy | ❌ |  |
 | 71850 | Delete code | ❌ |  |

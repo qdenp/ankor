@@ -1,0 +1,106 @@
+import { Page, Locator, expect } from '@playwright/test';
+import { BasePage } from './base-page';
+import { PAGES, TIMEOUTS } from '../config';
+
+/**
+ * Page Object для Easy Join Codes (/easy-join-codes): список join-кодов, форма New Join Code, удаление кода.
+ * Код — UUID, он виден в строке под названием команды; строку кода ищем по нему (команда у кодов может совпадать).
+ */
+export class EasyJoinPage extends BasePage {
+  readonly heading: Locator;
+  readonly codesCount: Locator;
+  readonly newJoinCodeButton: Locator;
+  readonly searchInput: Locator;
+  readonly emptyState: Locator;
+  readonly rows: Locator;
+
+  // Форма New Join Code
+  readonly newJoinCodeHeading: Locator;
+  readonly teamSelect: Locator;
+  readonly maxUsesInput: Locator;
+  readonly expiresAtInput: Locator;
+  readonly createButton: Locator;
+  readonly cancelButton: Locator;
+
+  // Удаление
+  readonly deleteMenuItem: Locator;
+  readonly deleteDialog: Locator;
+
+  constructor(page: Page) {
+    super(page);
+
+    this.heading = page.getByRole('heading', { name: 'Easy Join Codes', level: 3 });
+    this.codesCount = page.getByRole('heading', { level: 6 }).filter({ hasText: /^\(\d+\)$/ });
+    // На пустом списке появляется вторая такая же кнопка
+    this.newJoinCodeButton = page.getByRole('button', { name: 'New join code' }).first();
+    this.searchInput = page.getByRole('textbox', { name: /Search by code/ });
+    this.emptyState = page.getByText('No Join Codes yet');
+    // Строки данных; строка заголовков — columnheader
+    this.rows = page.getByRole('row').filter({ has: page.getByRole('gridcell') });
+
+    this.newJoinCodeHeading = page.getByRole('heading', { name: 'New Join Code', level: 3 });
+    this.teamSelect = page.getByRole('combobox', { name: 'Team' });
+    this.maxUsesInput = page.getByRole('spinbutton', { name: 'Max uses' });
+    this.expiresAtInput = page.getByRole('textbox', { name: /^Expires at/ });
+    this.createButton = page.getByRole('button', { name: 'Create' });
+    this.cancelButton = page.getByRole('button', { name: 'Cancel' });
+
+    this.deleteMenuItem = page.getByRole('menuitem', { name: 'Delete' });
+    this.deleteDialog = page.getByRole('dialog');
+  }
+
+  async goto(): Promise<void> {
+    await super.goto(PAGES.easyJoin);
+    await expect(this.heading).toBeVisible();
+    await this.waitForLoading();
+  }
+
+  /** Строка кода по самому коду (UUID) */
+  getRow(code: string): Locator {
+    return this.rows.filter({ hasText: code });
+  }
+
+  /** Коды, показанные в списке (UUID из текста строк) */
+  private async getCodes(): Promise<string[]> {
+    const all = await this.rows.allInnerTexts();
+    return all.map((text) => text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/)?.[0]).filter((code): code is string => !!code);
+  }
+
+  /** Заполнить форму New Join Code (поля, которые не заданы, остаются со значениями по умолчанию) */
+  async fillJoinCodeForm(params: { team: string; maxUses?: number }): Promise<void> {
+    await expect(this.teamSelect).toBeEnabled({ timeout: TIMEOUTS.long });
+    await this.teamSelect.click();
+    await this.page.getByRole('option', { name: params.team }).click();
+    if (params.maxUses !== undefined) await this.maxUsesInput.fill(String(params.maxUses));
+  }
+
+  /** Создать код и вернуть его: новый UUID в списке — тот, которого не было до создания */
+  async createJoinCode(params: { team: string; maxUses?: number }): Promise<string> {
+    const before = await this.getCodes();
+    await this.newJoinCodeButton.click();
+    await expect(this.newJoinCodeHeading).toBeVisible();
+    await this.fillJoinCodeForm(params);
+    await this.createButton.click();
+    await expect(this.newJoinCodeHeading).toBeHidden({ timeout: TIMEOUTS.long });
+    await this.waitForLoading();
+    let created = '';
+    await expect
+      .poll(async () => {
+        const added = (await this.getCodes()).filter((code) => !before.includes(code));
+        created = added[0] ?? '';
+        return added.length;
+      }, { message: 'A new join code should appear in the list', timeout: TIMEOUTS.long })
+      .toBe(1);
+    return created;
+  }
+
+  /** Удалить код через меню More actions строки */
+  async deleteJoinCode(code: string): Promise<void> {
+    await this.getRow(code).getByRole('button', { name: 'More actions' }).click();
+    await this.deleteMenuItem.click();
+    await expect(this.deleteDialog).toBeVisible();
+    await this.deleteDialog.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(this.deleteDialog).toBeHidden({ timeout: TIMEOUTS.long });
+    await this.waitForLoading();
+  }
+}
