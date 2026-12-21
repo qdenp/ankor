@@ -174,13 +174,16 @@ export class AthletePage extends BasePage {
     await this.passwordInput.fill(params.password);
     await this.confirmPasswordInput.fill(params.confirmPassword);
     // Родитель необязателен: несуществующий email создаёт приглашение, существующий привязывается
-    if (params.parent) {
-      await this.parentFirstNameInput.fill(params.parent.firstName);
-      await this.parentLastNameInput.fill(params.parent.lastName);
-      await this.parentEmailValue.fill(params.parent.email);
-      await this.parentRelationshipSelect.click();
-      await this.page.getByRole('option', { name: params.parent.relationship, exact: true }).click();
-    }
+    if (params.parent) await this.fillParentInfo(params.parent);
+  }
+
+  /** Блок Parents info формы создания: имя, фамилия, email и Relationship (обязательны, как только указан email) */
+  async fillParentInfo(parent: { firstName: string; lastName: string; email: string; relationship: string }): Promise<void> {
+    await this.parentFirstNameInput.fill(parent.firstName);
+    await this.parentLastNameInput.fill(parent.lastName);
+    await this.parentEmailValue.fill(parent.email);
+    await this.parentRelationshipSelect.click();
+    await this.page.getByRole('option', { name: parent.relationship, exact: true }).click();
   }
 
   /** Создание Athlete */

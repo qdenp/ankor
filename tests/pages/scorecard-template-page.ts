@@ -15,6 +15,7 @@ export class ScorecardTemplatePage extends BasePage {
   readonly addCategoryButton: Locator;
   readonly addSkillButton: Locator;
   readonly skillNameInputs: Locator;
+  readonly categoryNameInputs: Locator;
   readonly linkedVideoSelects: Locator;
   readonly searchInput: Locator;
 
@@ -39,6 +40,7 @@ export class ScorecardTemplatePage extends BasePage {
     this.addCategoryButton = page.getByRole('button', { name: 'Add category' });
     this.addSkillButton = page.getByRole('button', { name: 'Add skill' });
     this.skillNameInputs = page.getByRole('textbox', { name: 'Skill name' });
+    this.categoryNameInputs = page.getByRole('textbox', { name: 'Category name' });
     this.linkedVideoSelects = page.getByRole('combobox', { name: 'Linked video' });
     this.searchInput = page.getByRole('textbox', { name: /search/i }).first();
 
@@ -200,8 +202,8 @@ export class ScorecardTemplatePage extends BasePage {
     for (const [index, category] of others.entries()) {
       await this.addCategoryButton.click();
       // Новая категория добавляется в конец: ждём её поле, иначе заполнили бы предыдущую
-      await expect(this.page.getByRole('textbox', { name: 'Category name' })).toHaveCount(index + 2);
-      await this.page.getByRole('textbox', { name: 'Category name' }).last().fill(category.name);
+      await expect(this.categoryNameInputs).toHaveCount(index + 2);
+      await this.categoryNameInputs.last().fill(category.name);
       await this.skillNameInputs.last().fill(category.skill);
       await this.selectDistinctVideo(index + 1);
     }
