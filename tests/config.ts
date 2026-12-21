@@ -178,6 +178,21 @@ export const STAND = {
     category: 'Category1',
     skills: ['Skill1', 'Skill2', 'Skill3', 'Skill4'],
   },
+  /**
+   * Шаблон оценки с шестью категориями (по одному навыку в каждой) для 71493 «не больше 5 категорий ниже 3».
+   * Тест только открывает форму оценки (команда Workout) и проверяет предупреждение: ничего не сохраняется.
+   */
+  evaluationTemplateSix: {
+    name: 'Autotest Six Categories Template',
+    categories: [
+      { name: 'Six Category1', skill: 'Six Skill1' },
+      { name: 'Six Category2', skill: 'Six Skill2' },
+      { name: 'Six Category3', skill: 'Six Skill3' },
+      { name: 'Six Category4', skill: 'Six Skill4' },
+      { name: 'Six Category5', skill: 'Six Skill5' },
+      { name: 'Six Category6', skill: 'Six Skill6' },
+    ],
+  },
 } as const;
 
 /**

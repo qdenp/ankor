@@ -64,6 +64,7 @@
 | `parent-two-orgs` | Two Orgs Parent | его parent, тоже в обеих организациях |
 
 **Прочие данные основной организации:**
+- шаблон оценки «Autotest Six Categories Template» (шесть категорий по одному навыку, у каждого своё видео) — для 71493: тест только открывает форму оценки и ничего не сохраняет;
 - шаблон оценки «Autotest Evaluation Template»: категория «Category1» и навыки Skill1–Skill4, у каждого своё видео;
 - планы owner: «Athlete Invited Plan» (приглашён Autotest Athlete) и «Coach Invited Plan» (приглашён Autotest Coach) и «Owner Duplicate Source Plan» (его дублирует `owner/13-plans`, 72628);
 - по одному отчёту оценки у Autotest Athlete, Evaluated Athlete (чтобы тесты 17-evaluation-reports не зависели от Submit из 12-evaluations) First Athlete и Second Athlete (71604, дети Pair Parent): четыре Submit. Повторный запуск bootstrap их не добавляет: у каждого атлета отчёт ищется на всех страницах списка.
