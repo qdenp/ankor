@@ -68,11 +68,6 @@ export class SignUpPage extends BasePage {
     return this.parentEmailInput.evaluate((input) => (input as HTMLInputElement).validity.valid);
   }
 
-  /** Сообщение формы по тексту (ошибка поля, ответ сервера) */
-  getMessage(text: string): Locator {
-    return this.page.getByText(text, { exact: true });
-  }
-
   /** Переход на страницу регистрации */
   async goto(): Promise<void> {
     await this.page.goto(PAGES.signUp);
