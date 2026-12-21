@@ -81,11 +81,11 @@ export const PEOPLE = {
   /** Его оценивает тест 71563 (Submit ниже 3): отдельный атлет и команда, чтобы Submit двух групп 12-evaluations не пересекались */
   workoutAthlete: person('athlete-workout', 'Workout', 'Athlete'),
   /** Атлет первой команды с одним отчётом (Submit в bootstrap) — первый ребёнок multiParent (71604); никто его не оценивает */
-  firstAthlete: person('athlete-first', 'First', 'Athlete'),
+  firstAthlete: person('athlete-team-first', 'First Team', 'Athlete'),
   /** Атлет второй команды с одним отчётом (Submit в bootstrap) — второй ребёнок multiParent (71604); никто его не оценивает */
   secondAthlete: person('athlete-second', 'Second', 'Athlete'),
   /** Родитель двух неоцениваемых атлетов из разных команд (71604) */
-  multiParent: person('parent-pair', 'Pair', 'Parent'),
+  multiParent: person('parent-pair-2', 'Pair', 'Parent Two'),
   /** Роль Admin основной организации (создаётся коучем, роль меняется в Manage Users) */
   admin: person('admin', 'Autotest', 'Admin'),
   /**
@@ -161,7 +161,7 @@ export const STAND = {
     evaluated: 'Autotest Team Evaluated',
     /** Команда Workout Athlete (71563): один атлет, как и в evaluated */
     workout: 'Autotest Team Workout',
-    /** Первая команда для 71604: только First Athlete, который никогда не получает новых отчётов */
+    /** Первая команда для 71604: только First Team Athlete, который никогда не получает новых отчётов */
     first: 'Autotest Team First',
     /** Вторая команда: только Second Athlete — Submit оценивает всю команду, лишние атлеты получили бы лишние отчёты */
     second: 'Autotest Team B',
