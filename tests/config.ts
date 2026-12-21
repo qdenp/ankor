@@ -100,6 +100,8 @@ export const PEOPLE = {
   usersOwner: person('owner-users', 'Users Org', 'Owner'),
   /** Атлет организации пользователей: к нему привязывает родителя тест создания родителя (71252) */
   usersAthlete: person('athlete-users', 'Users Org', 'Athlete'),
+  /** Коуч организации пользователей: под ним тесты, где coach создаёт пользователей (71149) */
+  usersCoach: person('coach-users', 'Users Org', 'Coach'),
   /** Коуч организации пользователей для проверки восстановления пароля (70943): тест меняет ему пароль и возвращает прежний */
   forgotPasswordUser: person('forgot-password-users', 'Forgot', 'Password'),
   /** Owner организации, которую переименовывает sysadmin/04-organization */
@@ -133,6 +135,8 @@ export const CREDENTIALS = {
   logoutAdmin: { email: PEOPLE.logoutAdmin.email, password: sharedTestPassword() },
   /** Owner организации пользователей: под ним тесты, создающие пользователей (см. PEOPLE.usersOwner) */
   usersOwner: { email: PEOPLE.usersOwner.email, password: sharedTestPassword() },
+  /** Coach организации пользователей (см. PEOPLE.usersCoach) */
+  usersCoach: { email: PEOPLE.usersCoach.email, password: sharedTestPassword() },
 };
 
 /* ======================== Stand data ======================== */
