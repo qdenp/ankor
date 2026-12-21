@@ -294,6 +294,8 @@ test.describe('Owner Evaluation Workout', () => {
    */
   test('should generate a personalized workout after submit with a rating below 3', async ({ page, browser, baseURL }) => {
     await allure.allureId('71563');
+    // Submit, ожидание нового отчёта, отчёт и вход атлета не укладываются в 60 с по умолчанию
+    test.setTimeout(TIMEOUTS.long * 8);
     const evaluationPage = new EvaluationPage(page);
     const skillName = SKILL3;
     // Данные атлета — до Submit: если их не получить, тест падает раньше, чем создаст неудаляемый отчёт

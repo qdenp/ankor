@@ -66,7 +66,7 @@
 **Прочие данные основной организации:**
 - шаблон оценки «Autotest Six Categories Template» (шесть категорий по одному навыку, у каждого своё видео) — для 71493: тест только открывает форму оценки и ничего не сохраняет;
 - шаблон оценки «Autotest Evaluation Template»: категория «Category1» и навыки Skill1–Skill4, у каждого своё видео;
-- планы owner: «Athlete Invited Plan» (приглашён Primary Team Athlete) и «Coach Invited Plan» (приглашён Autotest Coach) и «Owner Duplicate Source Plan» (его дублирует `owner/13-plans`, 72628);
+- планы owner: «Athlete Invited Plan» (приглашён Primary Team Athlete) и «Coach Invited Plan» (приглашён Autotest Coach) и «Owner Duplicate Source Plan» (его дублирует `owner/13-plans`, 72628); план coach «Coach Duplicate Source Plan» (его дублирует `coach/13-plans`, 72628);
 - по одному отчёту оценки у Primary Team Athlete, Evaluated Athlete (чтобы тесты 17-evaluation-reports не зависели от Submit из 12-evaluations) First Team Athlete и Second Athlete (71604, дети Pair Parent Two): четыре Submit. Повторный запуск bootstrap их не добавляет: у каждого атлета отчёт ищется на всех страницах списка.
 
 **Общее для стенда:** Prebuilt-план сисадмина «Prebuilt Base Plan»: Prebuilt-планы видны всем организациям одного вида спорта, поэтому он один на стенд.

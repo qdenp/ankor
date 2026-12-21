@@ -165,7 +165,7 @@ test.describe('Coach Plan Duplicate', () => {
   // 72628: Duplicate creates a copy with exact name format
   test('duplicate creates a copy named with (copy) suffix and keeps the original name', async ({ page }) => {
     await allure.allureId('72628');
-    const planName = recallEntity<{ name: string }>('coach', 'plan', CREATE_PLAN_TEST).name;
+    const planName = PLANS.coachDuplicateSource.name;
     const planPage = new PlanPage(page);
 
     // [step 1] Перейти в Practice Plans > My Plans
