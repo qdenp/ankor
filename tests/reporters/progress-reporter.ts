@@ -11,7 +11,7 @@ import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestResult } fr
  */
 
 const PROGRESS_DIR = path.join('reports', 'progress');
-const SUMMARY_FILE = path.join('reports', 'progress.txt');
+const SUMMARY_FILE = process.env.ANKOR_PROGRESS_FILE ?? path.join('reports', 'progress.txt');
 /** Роли одного запуска test:all стартуют в пределах секунд; всё, что старше, — прошлый прогон */
 const SAME_RUN_WINDOW_MS = 5 * 60 * 1000;
 

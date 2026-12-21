@@ -49,6 +49,8 @@ export default defineConfig({
         ['list'],
         // Короткая сводка в реальном времени по всем ролям: reports/progress.txt
         ['./tests/reporters/progress-reporter.ts'],
+        // История итогов тестов для `npm run flaky` (статистика нестабильных): reports/flaky-history.jsonl
+        ['./tests/reporters/flaky-reporter.ts'],
         ['allure-playwright'],
         ['html', { outputFolder: `reports/html/${role}` }],
       ],

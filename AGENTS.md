@@ -14,6 +14,7 @@ Remove-Item Env:NO_COLOR -ErrorAction SilentlyContinue  # иначе Node на �
 npm run test:all 2>&1 > reports\test-output.log         # или npm run test:<роль>
 ```
 
+- **Сводку открывать не нужно:** `pretest:*` сам открывает `progress.txt` в VS Code (`code <файл>` без `-r`; `ANKOR_NO_OPEN_PROGRESS=1` — не открывать).
 - **Ход прогона:** `reports/progress.txt` — по роли `N/M`, `ok/x/-`, текущий тест, ниже упавшие попытки; первая строка `RUNNING` / `FINISHED`. Подробности — `reports/test-output.log` (`[N/M]` — старт теста, `ok N` / `x N` / `- N` — итог; в `test:all` строки помечены `[owner]`, `[coach]`…).
 - **Не работает:** запуск без `timeout`, `Start-Job` (файл не пишется), `Tee-Object` (блокируется). Скрытый `Start-Process powershell …` — только по просьбе пользователя.
 - Папки результатов чистить не нужно: `allure-results/` очищают сами `npm run test:*` (хуки `pretest:*`, `scripts/clean-results.mjs`), `test-results/<роль>` — Playwright в начале прогона. Для выгрузки вручную: `npx allure generate --clean -o allure-report`, архив `allure-results.zip`.
@@ -28,6 +29,8 @@ npm run test:all 2>&1 > reports\test-output.log         # или npm run test:<�
 | Файл(ы) | `npx playwright test tests/specs/owner/07-parents.spec.ts --project=owner --workers 1` (+ `npm run typecheck` вручную; `allure-results` не очищается) |
 | Подготовка нового стенда | `npm run stand:bootstrap` (идемпотентно, вне `test:all` и CI; `docs/stand-bootstrap.md`); служебное — `npm run test:setup -- --grep "<тест>"` |
 | Проверки | `npm run typecheck`, `npm run lint` |
+| Повторные прогоны | `npm run test:repeat -- <N> [--pause <сек>]` — N раз `test:all` с паузой (по умолчанию 3 и 60 с), логи `reports/repeat/`; `timeout` под все прогоны |
+| Нестабильные тесты | `npm run flaky [-- --days 30]` — по `reports/flaky-history.jsonl`, его дописывает каждый прогон (упал и прошёл на ретрае — flaky) |
 | HTML-отчёт роли | `npx playwright show-report reports/html/owner` |
 
 `--workers 1` обязателен: в конфиге `fullyParallel: true`, и logout отозвал бы сессию соседнего теста. `npm run test:*` сами запускают `typecheck` (хуки `pretest:*`).
@@ -134,7 +137,7 @@ test('should create plan and see in My Plans', async ({ page }) => {
 
 ## 11. Проверки перед коммитом и в PR
 
-`npm run typecheck` и `npm run lint` (Node-скрипт `scripts/lint-tests.mjs`, работает на Windows). То же автоматически на каждый PR (`.github/workflows/pr-checks.yml`, плюс `--list`); красный PR не мержить. `npx playwright test --list` с локальным конфигом пишет «skipped» в `allure-results` — после него папку очистить и не выгружать.
+`npm run typecheck` и `npm run lint` (Node-скрипт `scripts/lint-tests.mjs`, работает на Windows; заодно проверяет, что аккаунты `PEOPLE`, команды `STAND.teams`, организации и планы из `config.ts` описаны в `docs/stand-bootstrap.md`). То же автоматически на каждый PR (`.github/workflows/pr-checks.yml`, плюс `--list`); красный PR не мержить. `npx playwright test --list` с локальным конфигом пишет «skipped» в `allure-results` — после него папку очистить и не выгружать.
 
 ## 12. Как менять правила и скиллы
 

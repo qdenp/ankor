@@ -35,7 +35,7 @@
 
 Все имена — константы в `tests/config.ts` (`PEOPLE`, `STAND`, `ORGANIZATIONS`, `PLANS`). Ничего из этого тесты не удаляют.
 
-**Организации** (вид спорта Lacrosse, Coed): «Ankor Autotests» — основная; «Ankor Autotests Edit» — её переименовывает `sysadmin/04-organization`; «Ankor Autotests Second» — вторая организация для пользователей с двумя членствами.
+**Организации** (вид спорта Lacrosse, Coed): «Ankor Autotests» — основная; «Ankor Autotests Edit» — её переименовывает `sysadmin/04-organization`, команда организации — «Autotest Team Edit»; «Ankor Autotests Second» — вторая организация для пользователей с двумя членствами.
 
 **Команды основной организации:** «Autotest Team Athlete» (Autotest Athlete), «Autotest Team Evaluated» (Evaluated Athlete: его оценивают тесты 12-evaluations), «Autotest Team B» (Second Athlete), «Autotest Team Two Orgs». **В каждой оцениваемой команде ровно один атлет:** Submit оценивает всю команду, а таблица оценки показывает по колонке и кнопке «Add +» на атлета; Page Object оценок рассчитан на одну колонку. Вторая организация — «Autotest Team C».
 
