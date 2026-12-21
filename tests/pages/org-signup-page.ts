@@ -63,11 +63,6 @@ export class OrgSignUpPage extends BasePage {
     await this.confirmPasswordInput.fill(params.confirmPassword);
   }
 
-  /** Сообщение формы по тексту (ошибка поля или ответ сервера) */
-  getMessage(text: string): Locator {
-    return this.page.getByText(text, { exact: true });
-  }
-
   async goto(): Promise<void> {
     await this.page.goto('/org-signup');
     await this.heading.waitFor();

@@ -86,6 +86,11 @@ export class BasePage {
     this.organizationControl = page.getByTestId('organization-control');
   }
 
+  /** Сообщение на странице по точному тексту (ошибка поля, ответ сервера) */
+  getMessage(text: string): Locator {
+    return this.page.getByText(text, { exact: true });
+  }
+
   /** Переход на корневую страницу приложения */
   async goto(path: string = ''): Promise<void> {
     await this.page.goto(path);
