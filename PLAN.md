@@ -28,10 +28,10 @@
 
 | Feature | Кейсов | ✅ | ⏭️ | ❌ |
 |---|---|---|---|---|
-| Ankor - 1 version | 179 | 97 | 4 | 78 |
+| Ankor - 1 version | 179 | 100 | 4 | 75 |
 | 2 version | 52 | 6 | 0 | 46 |
 | (автоматический кейс) | 1 | 1 | 0 | 0 |
-| **Всего** | **232** | **104** | **4** | **124** |
+| **Всего** | **232** | **107** | **4** | **121** |
 | ⭐ Основная регрессия | 90 | 72 | 4 | 14 |
 
 ## Ankor - 1 version
@@ -74,14 +74,14 @@
 | 72684 | ⭐ [NEW] Create/edit drill: fields, role permissions, Visibility rules | ⏭️ | owner/10-drills.spec.ts — пропущен: covers only step 2 (create form fields); role and visibility steps are not implemented |
 | 74151 | ⭐ Create drill | ✅ | owner/10-drills.spec.ts |
 
-### Easy join (1/4)
+### Easy join (4/4)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
 | 71847 | ⭐ Easy Join Codes | ✅ | owner/14-easy-join.spec.ts — создание кода в организации пользователей, удаление в finally; полей active/disabled в форме нет |
-| 71848 | disabled, inactive, or expired code | ❌ |  |
-| 71849 | Copy | ❌ |  |
-| 71850 | Delete code | ❌ |  |
+| 71848 | disabled, inactive, or expired code | ✅ | Easy Join Codes (owner/14-easy-join) |
+| 71849 | Copy | ✅ | Easy Join Codes (owner/14-easy-join) |
+| 71850 | Delete code | ✅ | Easy Join Codes (owner/14-easy-join) |
 
 ### Evaluation (10/12)
 
