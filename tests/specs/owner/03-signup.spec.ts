@@ -3,6 +3,8 @@ import type { Browser, Page } from '@playwright/test';
 import { test, expect } from '../../fixtures';
 import { EasyJoinPage } from '../../pages/easy-join-page';
 import { SignUpPage } from '../../pages/sign-up-page';
+import { SignInPage } from '../../pages/sign-in-page';
+import { ActivateParentPage } from '../../pages/activate-parent-page';
 import { AthletePage } from '../../pages/athlete-page';
 import { ParentPage } from '../../pages/parent-page';
 import { HomePage } from '../../pages/home-page';
@@ -189,6 +191,127 @@ test.describe('Owner Sign Up by Join Code', () => {
       if (code) await new EasyJoinPage(page).goto().then(() => new EasyJoinPage(page).deleteJoinCode(code));
       if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
       if (parentCreated) await deactivateCreatedUser(browser, baseURL, parent.email);
+    }
+  });
+});
+
+/** Регистрация атлета с новым email родителя и ссылка активации из письма «Welcome to ANKOR» */
+async function registerWithNewParent(
+  page: Page,
+  browser: Browser,
+  baseURL: string | undefined,
+  code: string,
+  athlete: ReturnType<typeof newAthlete>,
+  parentEmail: string,
+): Promise<string> {
+  const registeredAt = new Date();
+  await registerAthlete(browser, baseURL, code, athlete, parentEmail);
+  const mail = await waitForEmail({ to: parentEmail, since: registeredAt, subject: WELCOME_SUBJECT });
+  return findLink(mail, '/activate');
+}
+
+test.describe('Owner Parent Activation from Sign Up', () => {
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs('usersOwner');
+  });
+
+  /**
+   * 70980 Активация родителя по ссылке из письма
+   * [step 1] Открыть ссылку → форма Activate parent account; [step 2] заполнить и активировать → родитель на Home
+   * [step 3] Повторный вход родителя по email и паролю → дашборд родителя
+   */
+  test('parent activates the account by the invitation link and signs in', async ({ page, browser, baseURL }) => {
+    await allure.allureId('70980');
+    test.setTimeout(TIMEOUTS.long * 10);
+    const athlete = newAthlete();
+    const parentEmail = tempEmail('parent');
+    const password = sharedTestPassword();
+    let code = '';
+    let registered = false;
+    let activated = false;
+
+    try {
+      code = await createCode(page);
+      const link = await registerWithNewParent(page, browser, baseURL, code, athlete, parentEmail);
+      registered = true;
+
+      const context = await browser.newContext({ baseURL });
+      try {
+        const tab = await context.newPage();
+        const activatePage = new ActivateParentPage(tab);
+        await activatePage.open(link);
+        await activatePage.firstNameInput.fill('Activated');
+        await activatePage.lastNameInput.fill('Parent');
+        await activatePage.passwordInput.fill(password);
+        await activatePage.confirmPasswordInput.fill(password);
+        await activatePage.phoneInput.fill('5551234567');
+        await activatePage.selectRelationship('Mother');
+        await activatePage.termsCheckbox.check();
+        await activatePage.activateButton.click();
+        activated = true;
+        await expect(new HomePage(tab).welcomeHeading, 'Activated parent should land on Home').toBeVisible({ timeout: TIMEOUTS.long * 2 });
+      } finally {
+        await context.close();
+      }
+
+      // Повторный вход активированного родителя в чистом контексте
+      const signInContext = await browser.newContext({ baseURL });
+      try {
+        const tab = await signInContext.newPage();
+        const signInPage = new SignInPage(tab);
+        await signInPage.goto();
+        await signInPage.login(parentEmail, password);
+        await expect(new HomePage(tab).welcomeHeading, 'Parent should sign in with the new password').toBeVisible({ timeout: TIMEOUTS.long * 2 });
+      } finally {
+        await signInContext.close();
+      }
+    } finally {
+      if (code) await new EasyJoinPage(page).goto().then(() => new EasyJoinPage(page).deleteJoinCode(code));
+      if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
+      if (activated) await deactivateCreatedUser(browser, baseURL, parentEmail);
+    }
+  });
+
+  /**
+   * 71426 Валидация формы активации родителя
+   * Пустая форма → ошибки у всех обязательных полей; короткий пароль и несовпадение паролей — поле невалидно.
+   * TODO(71426): тексты валидации в приложении «сырые» (Zod: "String must contain at least 8 character(s)", "Invalid input"),
+   * отличаются от текстов кейса — проверяем aria-invalid; тексты — задача по уведомлениям.
+   */
+  test('parent activation form validates required fields and passwords', async ({ page, browser, baseURL }) => {
+    await allure.allureId('71426');
+    test.setTimeout(TIMEOUTS.long * 8);
+    const athlete = newAthlete();
+    const parentEmail = tempEmail('parent');
+    let code = '';
+    let registered = false;
+
+    try {
+      code = await createCode(page);
+      const link = await registerWithNewParent(page, browser, baseURL, code, athlete, parentEmail);
+      registered = true;
+
+      const context = await browser.newContext({ baseURL });
+      try {
+        const tab = await context.newPage();
+        const activatePage = new ActivateParentPage(tab);
+        await activatePage.open(link);
+
+        await activatePage.activateButton.click();
+        for (const field of activatePage.requiredFields) await expect(field).toHaveAttribute('aria-invalid', 'true');
+
+        await activatePage.passwordInput.fill('1');
+        await activatePage.confirmPasswordInput.fill('2');
+        await activatePage.activateButton.click();
+        await expect(activatePage.passwordInput, 'Password shorter than 8 characters is invalid').toHaveAttribute('aria-invalid', 'true');
+        await expect(activatePage.confirmPasswordInput, 'Mismatching confirmation is invalid').toHaveAttribute('aria-invalid', 'true');
+        await expect(activatePage.heading, 'Activation must not pass with invalid data').toBeVisible();
+      } finally {
+        await context.close();
+      }
+    } finally {
+      if (code) await new EasyJoinPage(page).goto().then(() => new EasyJoinPage(page).deleteJoinCode(code));
+      if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
     }
   });
 });
