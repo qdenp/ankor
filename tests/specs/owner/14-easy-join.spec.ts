@@ -52,4 +52,57 @@ test.describe('Owner Easy Join Tests', () => {
       if (code) await easyJoinPage.deleteJoinCode(code);
     }
   });
+
+  /**
+   * 71850 Delete code
+   * [step 1] Delete в меню строки → [step 1.1] открылось окно подтверждения для этого кода
+   * [step 2] Подтвердить → [step 2.1] код удалён из списка
+   */
+  test('owner deletes a join code after confirmation', async ({ page }) => {
+    await allure.allureId('71850');
+    const easyJoinPage = new EasyJoinPage(page);
+    await easyJoinPage.goto();
+    const code = await easyJoinPage.createJoinCode({ team: STAND.teams.joinCodes, maxUses: 9 });
+
+    await easyJoinPage.openDeleteDialog(code);
+    await expect(easyJoinPage.deleteDialog, 'The confirmation should name the code').toContainText(code);
+    await easyJoinPage.confirmDelete();
+
+    await expect(easyJoinPage.getRow(code), 'The deleted code should be gone from the list').toBeHidden();
+  });
+
+  /**
+   * 71849 Copy
+   * [step 1] Иконка Copy у кода → [step 1.1] код скопирован в буфер обмена и его можно вставить
+   */
+  test('owner copies a join code to the clipboard', async ({ page, context }) => {
+    await allure.allureId('71849');
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const easyJoinPage = new EasyJoinPage(page);
+    await easyJoinPage.goto();
+    const code = await easyJoinPage.createJoinCode({ team: STAND.teams.joinCodes, maxUses: 9 });
+
+    try {
+      await easyJoinPage.getCopyButton(code).click();
+      await expect.poll(() => easyJoinPage.readClipboard(), { message: 'The code should be in the clipboard', timeout: TIMEOUTS.long }).toBe(code);
+    } finally {
+      await easyJoinPage.deleteJoinCode(code);
+    }
+  });
+
+  /**
+   * 71848 Expired, inactive and disabled code
+   * [step 1] Код с прошедшей датой окончания отображается как Expired — проверяется на постоянном просроченном коде (bootstrap).
+   * TODO(71848): шаги про inactive и disabled не покрыты: в форме кода нет переключателей Active и Disabled, а удалённый код
+   * пропадает из списка (неактивным он виден только отказом регистрации — 71082).
+   */
+  test('expired join code is shown as Expired', async ({ page }) => {
+    await allure.allureId('71848');
+    const easyJoinPage = new EasyJoinPage(page);
+    await easyJoinPage.goto();
+
+    const code = await easyJoinPage.findCode(STAND.teams.joinCodes, 'Expired');
+    expect(code, 'The permanent expired code should exist (created by tests/setup)').not.toBeNull();
+    await expect(easyJoinPage.getRow(code as string)).toContainText('Expired');
+  });
 });

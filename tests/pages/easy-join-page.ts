@@ -115,13 +115,33 @@ export class EasyJoinPage extends BasePage {
     await this.deleteJoinCode(code);
   }
 
-  /** Удалить код через меню More actions строки */
-  async deleteJoinCode(code: string): Promise<void> {
+  /** Кнопка Copy code в строке кода */
+  getCopyButton(code: string): Locator {
+    return this.getRow(code).getByRole('button', { name: 'Copy code' });
+  }
+
+  /** Текст буфера обмена страницы (нужны разрешения clipboard-read/clipboard-write у контекста) */
+  async readClipboard(): Promise<string> {
+    return this.page.evaluate(() => navigator.clipboard.readText());
+  }
+
+  /** Открыть окно подтверждения удаления из меню More actions строки (без подтверждения) */
+  async openDeleteDialog(code: string): Promise<void> {
     await this.getRow(code).getByRole('button', { name: 'More actions' }).click();
     await this.deleteMenuItem.click();
     await expect(this.deleteDialog).toBeVisible();
+  }
+
+  /** Подтвердить удаление в открытом окне */
+  async confirmDelete(): Promise<void> {
     await this.deleteDialog.getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(this.deleteDialog).toBeHidden({ timeout: TIMEOUTS.long });
     await this.waitForLoading();
+  }
+
+  /** Удалить код через меню More actions строки */
+  async deleteJoinCode(code: string): Promise<void> {
+    await this.openDeleteDialog(code);
+    await this.confirmDelete();
   }
 }
