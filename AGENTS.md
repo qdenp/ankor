@@ -12,7 +12,6 @@ Stop-Process -Name npx, node -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force reports | Out-Null   # `>` сам папку не создаёт
 Remove-Item Env:NO_COLOR -ErrorAction SilentlyContinue  # иначе Node на каждый воркер пишет предупреждение в лог
 $env:ANKOR_PROGRESS_FILE = '<основная папка ankor>\reports\progress.txt'   # сводка всегда в файле основной папки, а не ворктри; в самой основной папке — не нужно
-code $env:ANKOR_PROGRESS_FILE                          # открыть пользователю; без -r: -r берёт последнее активное окно, а не окно с папкой
 npm run test:all 2>&1 > reports\test-output.log         # или npm run test:<роль>
 ```
 
