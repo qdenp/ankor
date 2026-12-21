@@ -21,6 +21,11 @@ const MAX_USES = 5;
 const ACTIVATION_MAX_USES = 6; // у второй группы свой лимит, чтобы код находился по счётчику «0 / N» при параллельном создании
 const TEAM = STAND.teams.users;
 const WELCOME_SUBJECT = 'Welcome to ANKOR';
+// Данные родителей, которых создают тесты этого файла (временные: email — tempEmail)
+const RELATIONSHIP = 'Mother';
+const PARENT_PHONE = '5551234567';
+const EXISTING_PARENT_LAST_NAME = 'Existing';
+const ACTIVATED_PARENT = { firstName: 'Activated', lastName: 'Parent' };
 
 function newAthlete() {
   const stamp = Date.now();
@@ -171,15 +176,18 @@ test.describe('Owner Sign Up by Join Code', () => {
   test('athlete registers with the email of an existing parent and no invitation is sent', async ({ page, browser, baseURL }) => {
     await allure.allureId('71047');
     const athlete = newAthlete();
-    const parent = { firstName: `Parent${Date.now()}`, lastName: 'Existing', email: tempEmail('parent'), password: sharedTestPassword() };
+    const parent = { firstName: `Parent${Date.now()}`, lastName: EXISTING_PARENT_LAST_NAME, email: tempEmail('parent'), password: sharedTestPassword() };
     const parentPage = new ParentPage(page);
+    const markerStamp = `marker-${Date.now()}`;
+    const marker = { athlete: { ...newAthlete(), email: tempEmail('athlete', markerStamp), firstName: `Marker${Date.now()}` }, parentEmail: tempEmail('parent', markerStamp) };
     let code = '';
     let parentCreated = false;
     let registered = false;
+    let markerRegistered = false;
 
     try {
       await parentPage.goto();
-      await parentPage.createParent({ ...parent, confirmPassword: parent.password, relationship: 'Mother', athleteName: PEOPLE.usersAthlete.name });
+      await parentPage.createParent({ ...parent, confirmPassword: parent.password, relationship: RELATIONSHIP, athleteName: PEOPLE.usersAthlete.name });
       parentCreated = true;
 
       code = await createCode(page);
@@ -187,7 +195,12 @@ test.describe('Owner Sign Up by Join Code', () => {
       await registerAthlete(browser, baseURL, code, athlete, parent.email);
       registered = true;
 
-      // Приглашение не уходит: родитель уже есть в системе. Проверяем после того, как регистрация завершена
+      // «Письма нет» доказывает только положительный маркер: следом регистрируем второго атлета с новым родителем и ждём
+      // его приглашение — раз почта дошла до него, приглашение первому родителю (отправленное раньше) уже было бы в ящике
+      const markerSince = new Date();
+      await registerAthlete(browser, baseURL, code, marker.athlete, marker.parentEmail);
+      markerRegistered = true;
+      await waitForEmail({ to: marker.parentEmail, since: markerSince, subject: WELCOME_SUBJECT });
       const invitations = await findEmails({ to: parent.email, since: registeredAt, subject: WELCOME_SUBJECT });
       expect(invitations, 'No invitation should be sent to an existing parent').toHaveLength(0);
 
@@ -199,6 +212,7 @@ test.describe('Owner Sign Up by Join Code', () => {
     } finally {
       try {
         if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
+        if (markerRegistered) await deactivateCreatedUser(browser, baseURL, marker.athlete.email);
         if (parentCreated) await deactivateCreatedUser(browser, baseURL, parent.email);
       } finally {
         if (code) await new EasyJoinPage(page).removeJoinCode(code);
@@ -253,12 +267,12 @@ test.describe('Owner Parent Activation from Sign Up', () => {
         const tab = await context.newPage();
         const activatePage = new ActivateParentPage(tab);
         await activatePage.open(link);
-        await activatePage.firstNameInput.fill('Activated');
-        await activatePage.lastNameInput.fill('Parent');
+        await activatePage.firstNameInput.fill(ACTIVATED_PARENT.firstName);
+        await activatePage.lastNameInput.fill(ACTIVATED_PARENT.lastName);
         await activatePage.passwordInput.fill(password);
         await activatePage.confirmPasswordInput.fill(password);
-        await activatePage.phoneInput.fill('5551234567');
-        await activatePage.selectRelationship('Mother');
+        await activatePage.phoneInput.fill(PARENT_PHONE);
+        await activatePage.selectRelationship(RELATIONSHIP);
         await activatePage.termsCheckbox.check();
         await activatePage.activateButton.click();
         activated = true;

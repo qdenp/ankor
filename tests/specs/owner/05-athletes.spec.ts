@@ -9,6 +9,9 @@ import { findLink, waitForEmail } from '../../helpers/mailbox';
  * 05 — Athletes для Owner. Работает в организации пользователей (loginAs('usersOwner')): созданные пользователи
  * неудаляемы и деактивируются тестом (AGENTS §9).
  */
+// Родитель, которого указывает тест (временный: email — tempEmail)
+const PARENT_RELATIONSHIP = 'Mother';
+
 test.describe('Owner Athlete Tests', () => {
   test.describe.configure({ mode: 'serial' });
   test.setTimeout(TIMEOUTS.long * 8);
@@ -35,7 +38,7 @@ test.describe('Owner Athlete Tests', () => {
       graduationYear: STAND.graduationYear,
       team: STAND.teams.users,
       gender: 'Male',
-      parent: { firstName: 'Invited', lastName: 'Parent', email: parentEmail, relationship: 'Mother' },
+      parent: { firstName: 'Invited', lastName: 'Parent', email: parentEmail, relationship: PARENT_RELATIONSHIP },
     };
     let created = false;
 
