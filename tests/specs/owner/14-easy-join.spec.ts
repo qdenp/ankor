@@ -98,18 +98,37 @@ test.describe('Owner Easy Join Tests', () => {
   });
 
   /**
-   * 71848 Expired, inactive and disabled code
-   * [step 1] Код с прошедшей датой окончания отображается как Expired — проверяется на постоянном просроченном коде (bootstrap).
-   * TODO(71848): шаги про inactive и disabled не покрыты: в форме кода нет переключателей Active и Disabled, а удалённый код
-   * пропадает из списка (неактивным он виден только отказом регистрации — 71082).
+   * 71848 Состояния кода в списке
+   * У кода бывают только состояния Active, Expired, удалён (в списке его нет) и Active с исчерпанным лимитом; переключателей
+   * active/disabled из кейса в приложении нет — inactive и disabled соответствуют удалённому коду.
+   * [step 1] Код с прошедшей датой окончания — Expired (постоянный код, bootstrap)
+   * [step 2] Удалённый (неактивный) код из списка пропадает; отказ регистрации по нему — 71082
+   * [step 3] Код с исчерпанным лимитом остаётся Active и показывает «1 / 1» (постоянный код, bootstrap); отказ регистрации — 71083
    */
-  test('expired join code is shown as Expired', async ({ page }) => {
+  test('join code states are shown in the list', async ({ page }) => {
     await allure.allureId('71848');
     const easyJoinPage = new EasyJoinPage(page);
     await easyJoinPage.goto();
 
-    const code = await easyJoinPage.findCode(STAND.teams.joinCodes, 'Expired');
-    expect(code, 'The permanent expired code should exist (created by tests/setup)').not.toBeNull();
-    await expect(easyJoinPage.getRow(code as string)).toContainText('Expired');
+    // [step 1]
+    const expiredCode = await easyJoinPage.findCode(STAND.teams.joinCodes, 'Expired');
+    expect(expiredCode, 'The permanent expired code should exist (created by tests/setup)').not.toBeNull();
+    await expect(easyJoinPage.getRow(expiredCode as string)).toContainText('Expired');
+
+    // [step 3]
+    const usedCode = await easyJoinPage.findCode(STAND.teams.joinCodes, /\b1 \/ 1(?!\d)/);
+    expect(usedCode, 'The permanent fully used code should exist (created by tests/setup)').not.toBeNull();
+    await expect(easyJoinPage.getRow(usedCode as string), 'A fully used code stays Active').toContainText('Active');
+
+    // [step 2] Удалённый код из списка пропадает — после положительных проверок списка выше
+    const deletedCode = await easyJoinPage.createJoinCode({ team: STAND.teams.joinCodes, maxUses: 9 });
+    let deleted = false;
+    try {
+      await easyJoinPage.deleteJoinCode(deletedCode);
+      deleted = true;
+      await expect(easyJoinPage.getRow(deletedCode), 'A deleted (inactive) code should not be listed').toBeHidden();
+    } finally {
+      if (!deleted) await easyJoinPage.removeJoinCode(deletedCode);
+    }
   });
 });

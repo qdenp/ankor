@@ -398,7 +398,7 @@ test.describe('Owner Sign Up Join Code Validation', () => {
 
   /**
    * 71081 Просроченный код: регистрация отклонена. Код постоянный (bootstrap, дата окончания в прошлом).
-   * TODO(71081): в приложении общий текст «Invalid or expired join code.», кейс ждёт причину «This code has expired».
+   * Приложение отвечает на все отклонённые коды одним текстом «Invalid or expired join code.» (кейс допускает «другую формулировку»); состояния кодов различаются в тестах.
    */
   test('registration with an expired join code is rejected', async ({ page, browser, baseURL }) => {
     await allure.allureId('71081');
@@ -407,7 +407,7 @@ test.describe('Owner Sign Up Join Code Validation', () => {
 
   /**
    * 71083 Исчерпанный код: регистрация отклонена. Код постоянный (bootstrap: лимит 1, использован Joined Code Athlete).
-   * TODO(71083): общий текст «Invalid or expired join code.», кейс ждёт причину «This code fully used».
+   * Общий текст отказа «Invalid or expired join code.»; состояние кода — исчерпанный лимит.
    */
   test('registration with a fully used join code is rejected', async ({ page, browser, baseURL }) => {
     await allure.allureId('71083');
@@ -416,7 +416,7 @@ test.describe('Owner Sign Up Join Code Validation', () => {
 
   /**
    * 71082 Неактивный код: удалённый код считается неактивным и в списке не виден — регистрация по нему отклонена.
-   * TODO(71082): общий текст «Invalid or expired join code.», кейс ждёт причину «This code inactive».
+   * Общий текст отказа «Invalid or expired join code.»; состояние кода — удалён (inactive).
    */
   test('registration with a deleted (inactive) join code is rejected', async ({ page, browser, baseURL }) => {
     await allure.allureId('71082');

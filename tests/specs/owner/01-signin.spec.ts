@@ -3,6 +3,7 @@ import { test, expect } from '../../fixtures';
 import { SignInPage } from '../../pages/sign-in-page';
 import { HomePage } from '../../pages/home-page';
 import { OrgSignUpPage } from '../../pages/org-signup-page';
+import { OrganizationPage } from '../../pages/organization-page';
 import { ForgotPasswordPage } from '../../pages/forgot-password-page';
 import { ResetPasswordPage } from '../../pages/reset-password-page';
 import { findLink, waitForEmail } from '../../helpers/mailbox';
@@ -284,13 +285,14 @@ test.describe('Organization Sign Up validation', () => {
   /**
    * 70931 Регистрация с уже зарегистрированным email не создаёт организацию
    * Admin Info с email существующего пользователя, шаги Organization и Teams → Create organization → отказ сервера, организация
-   * не создаётся (остаёмся на шаге, перехода в приложение нет).
+   * не создаётся (остаёмся на шаге; в списке организаций sysadmin её нет).
    * TODO(70931): текст в приложении «Email already registered.», в кейсе «A user with this email address has already been
    * registered» — проверяем текст приложения.
    */
-  test('registration with an already registered email does not create an organization', async ({ page }) => {
+  test('registration with an already registered email does not create an organization', async ({ page, browser, baseURL }) => {
     await allure.allureId('70931');
     const orgSignUp = new OrgSignUpPage(page);
+    const organizationName = `Ankor Duplicate Email ${Date.now()}`;
     await orgSignUp.goto();
 
     await orgSignUp.createOrganization({
@@ -299,7 +301,7 @@ test.describe('Organization Sign Up validation', () => {
       adminEmail: CREDENTIALS.owner.email,
       adminPhone: VALID_PHONE,
       password: sharedTestPassword(),
-      organizationName: `Ankor Duplicate Email ${Date.now()}`,
+      organizationName,
       sport: STAND.sport,
       gender: STAND.orgGender,
       teamName: 'Duplicate Email Team',
@@ -308,5 +310,22 @@ test.describe('Organization Sign Up validation', () => {
     await expect(orgSignUp.getMessage('Email already registered.'), 'The server should reject the registered email').toBeVisible({ timeout: TIMEOUTS.long });
     await expect(page, 'No organization is created: the user stays on the registration form').toHaveURL(/org-signup/);
     await expect(orgSignUp.createOrganizationButton).toBeVisible();
+
+    // Организация не создана: в списке организаций sysadmin (отдельный контекст, вход формой) её нет
+    const context = await browser.newContext({ baseURL });
+    try {
+      const tab = await context.newPage();
+      const signInPage = new SignInPage(tab);
+      const organizationPage = new OrganizationPage(tab);
+      await signInPage.goto();
+      await signInPage.login(CREDENTIALS.sysadmin.email, CREDENTIALS.sysadmin.password);
+      await expect(organizationPage.navHome, 'Sysadmin should be logged in').toBeVisible({ timeout: TIMEOUTS.long });
+      await organizationPage.gotoOrganizationsList();
+      await organizationPage.waitForDataGridLoaded();
+      await organizationPage.search(organizationName);
+      await expect(organizationPage.getOrgRow(organizationName), 'No organization should be created by the rejected registration').toBeHidden();
+    } finally {
+      await context.close();
+    }
   });
 });
