@@ -79,7 +79,7 @@
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
 | 71847 | ⭐ Easy Join Codes | ✅ | owner/14-easy-join.spec.ts — создание кода в организации пользователей, удаление в finally; полей active/disabled в форме нет |
-| 71848 | disabled, inactive, or expired code | ✅ | Easy Join Codes (owner/14-easy-join) |
+| 71848 | disabled, inactive, or expired code | ✅ | частично: только Expired (owner/14-easy-join); inactive/disabled — нет тоггла, TODO(71848) |
 | 71849 | Copy | ✅ | Easy Join Codes (owner/14-easy-join) |
 | 71850 | Delete code | ✅ | Easy Join Codes (owner/14-easy-join) |
 
