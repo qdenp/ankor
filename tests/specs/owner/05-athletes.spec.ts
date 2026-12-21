@@ -57,7 +57,10 @@ test.describe('Owner Athlete Tests', () => {
       await athletePage.openDetails(athlete.email);
       await expect(athletePage.parentEmailValue, 'The parent email should be saved on the athlete').toHaveValue(parentEmail);
     } finally {
-      if (created) await deactivateCreatedUser(browser, baseURL, athlete.email);
+      if (created) {
+        await deactivateCreatedUser(browser, baseURL, athlete.email);
+        await deactivateCreatedUser(browser, baseURL, parentEmail); // приглашённый родитель виден в Manage Users как Unnamed user
+      }
     }
   });
 });

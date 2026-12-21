@@ -161,6 +161,7 @@ test.describe('Owner Sign Up by Join Code', () => {
     } finally {
       try {
         if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
+        if (registered) await deactivateCreatedUser(browser, baseURL, parentEmail);
       } finally {
         if (code) await new EasyJoinPage(page).removeJoinCode(code);
       }
@@ -213,6 +214,7 @@ test.describe('Owner Sign Up by Join Code', () => {
       try {
         if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
         if (markerRegistered) await deactivateCreatedUser(browser, baseURL, marker.athlete.email);
+        if (markerRegistered) await deactivateCreatedUser(browser, baseURL, marker.parentEmail);
         if (parentCreated) await deactivateCreatedUser(browser, baseURL, parent.email);
       } finally {
         if (code) await new EasyJoinPage(page).removeJoinCode(code);
@@ -295,7 +297,7 @@ test.describe('Owner Parent Activation from Sign Up', () => {
     } finally {
       try {
         if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
-        if (activated) await deactivateCreatedUser(browser, baseURL, parentEmail);
+        if (registered) await deactivateCreatedUser(browser, baseURL, parentEmail);
       } finally {
         if (code) await new EasyJoinPage(page).removeJoinCode(code);
       }
@@ -342,6 +344,7 @@ test.describe('Owner Parent Activation from Sign Up', () => {
     } finally {
       try {
         if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
+        if (registered) await deactivateCreatedUser(browser, baseURL, parentEmail);
       } finally {
         if (code) await new EasyJoinPage(page).removeJoinCode(code);
       }
