@@ -30,7 +30,7 @@ test.describe('Parent Evaluation Reports', () => {
 
   /**
    * 71604 Родитель нескольких атлетов из разных команд переходит к отчётам каждого ребёнка.
-   * Pair Parent (дети First Athlete, Autotest Team First, и Second Athlete, Autotest Team B) создаётся tests/setup один раз;
+   * Pair Parent Two (дети First Team Athlete, Autotest Team First, и Second Athlete, Autotest Team B) создаётся tests/setup один раз;
    * детей никто не оценивает — у каждого ровно один отчёт, и Submit других тестов список не меняет. Это не роль — вход формой в отдельном контексте (AGENTS §8).
    */
   test('parent of several athletes opens the report of each child', async ({ browser, baseURL }) => {
@@ -45,7 +45,7 @@ test.describe('Parent Evaluation Reports', () => {
       await signInPage.goto();
       // РџР°СЂРѕР»СЊ Сѓ РІСЃРµС… С‚РµСЃС‚РѕРІС‹С… Р°РєРєР°СѓРЅС‚РѕРІ РѕРґРёРЅ (AGENTS В§5)
       await signInPage.login(MULTI_CHILD_PARENT.email, CREDENTIALS.parent.password);
-      await expect(evaluationPage.navHome, 'Pair Parent should be logged in (created by tests/setup)').toBeVisible({ timeout: TIMEOUTS.long });
+      await expect(evaluationPage.navHome, 'Pair Parent Two should be logged in (created by tests/setup)').toBeVisible({ timeout: TIMEOUTS.long });
 
       // [step 1] Р’ СЃРїРёСЃРєРµ С‚РѕР»СЊРєРѕ РѕС‚С‡С‘С‚С‹ РґРµС‚РµР№ СЌС‚РѕРіРѕ СЂРѕРґРёС‚РµР»СЏ: РїРѕ РѕРґРЅРѕРјСѓ РѕС‚С‡С‘С‚Сѓ Сѓ РєР°Р¶РґРѕРіРѕ, РЅР° РѕРґРЅРѕР№ СЃС‚СЂР°РЅРёС†Рµ
       await evaluationPage.gotoReports();

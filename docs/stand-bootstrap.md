@@ -37,7 +37,7 @@
 
 **Организации** (вид спорта Lacrosse, Coed): «Ankor Autotests» — основная; «Ankor Autotests Edit» — её переименовывает `sysadmin/04-organization`, команда организации — «Autotest Team Edit»; «Ankor Autotests Second» — вторая организация для пользователей с двумя членствами; «Ankor Autotests Users» — для тестов, которые создают пользователей и регистрируют новых (06, 07, 15, 71830, 70943): неудаляемые пользователи не засоряют списки основной организации. В ней команда «Autotest Team Users», атлет `Users Org Athlete` и план «Users Invited Plan» (приглашён этот атлет).
 
-**Команды основной организации:** «Autotest Team Athlete» (Autotest Athlete), «Autotest Team Evaluated» (Evaluated Athlete: его оценивают тесты 12-evaluations), «Autotest Team Workout» (Workout Athlete: его оценивает тест 71563 — своя команда, чтобы Submit двух групп 12-evaluations шли параллельно), «Autotest Team First» (First Athlete) и «Autotest Team B» (Second Athlete) — дети Pair Parent, их никто не оценивает, «Autotest Team Two Orgs». **В каждой оцениваемой команде ровно один атлет:** Submit оценивает всю команду, а таблица оценки показывает по колонке и кнопке «Add +» на атлета; Page Object оценок рассчитан на одну колонку. Вторая организация — «Autotest Team C».
+**Команды основной организации:** «Autotest Team Athlete» (Autotest Athlete), «Autotest Team Evaluated» (Evaluated Athlete: его оценивают тесты 12-evaluations), «Autotest Team Workout» (Workout Athlete: его оценивает тест 71563 — своя команда, чтобы Submit двух групп 12-evaluations шли параллельно), «Autotest Team First» (First Team Athlete) и «Autotest Team B» (Second Athlete) — дети Pair Parent Two, их никто не оценивает, «Autotest Team Two Orgs». **В каждой оцениваемой команде ровно один атлет:** Submit оценивает всю команду, а таблица оценки показывает по колонке и кнопке «Add +» на атлета; Page Object оценок рассчитан на одну колонку. Вторая организация — «Autotest Team C».
 
 **Аккаунты** (`<ящик>+<ключ>@gmail.com`, пароль `ANKOR_TEST_PASSWORD`):
 
@@ -49,9 +49,9 @@
 | `athlete` | Autotest Athlete | athlete, Team Athlete |
 | `athlete-evaluated` | Evaluated Athlete | athlete, Team Evaluated; его оценивают тесты 12-evaluations |
 | `athlete-workout` | Workout Athlete | athlete, Team Workout; его оценивает тест 71563 (один отчёт из bootstrap, дальше +1 за прогон) |
-| `athlete-first` | First Athlete | athlete, Team First; один отчёт оценки, никто его не оценивает |
+| `athlete-team-first` | First Team Athlete | athlete, Team First; один отчёт оценки, никто его не оценивает |
 | `athlete-second` | Second Athlete | athlete, Team B; один отчёт оценки, никто его не оценивает |
-| `parent-pair` | Pair Parent | parent двух неоцениваемых атлетов из разных команд (First и Second Athlete; 71604) |
+| `parent-pair-2` | Pair Parent Two | parent двух неоцениваемых атлетов из разных команд (First Team и Second Athlete; 71604) |
 | `admin` | Autotest Admin | Admin основной; заведён под Admin-варианты кейсов (пока в тестах не используется) |
 | `admin-logout` | Logout Admin | Admin основной, используется тестом logout (`99-auth`): logout отзывает все сессии аккаунта, поэтому под основной ролью его не делаем. Admin, а не второй Owner: список организаций показывает админом одного из owner и подменил бы «Autotest Owner» |
 | `owner-users` | Users Org Owner | owner «Ankor Autotests Users» (`loginAs('usersOwner')`) |
@@ -67,7 +67,7 @@
 - шаблон оценки «Autotest Six Categories Template» (шесть категорий по одному навыку, у каждого своё видео) — для 71493: тест только открывает форму оценки и ничего не сохраняет;
 - шаблон оценки «Autotest Evaluation Template»: категория «Category1» и навыки Skill1–Skill4, у каждого своё видео;
 - планы owner: «Athlete Invited Plan» (приглашён Autotest Athlete) и «Coach Invited Plan» (приглашён Autotest Coach) и «Owner Duplicate Source Plan» (его дублирует `owner/13-plans`, 72628);
-- по одному отчёту оценки у Autotest Athlete, Evaluated Athlete (чтобы тесты 17-evaluation-reports не зависели от Submit из 12-evaluations) First Athlete и Second Athlete (71604, дети Pair Parent): четыре Submit. Повторный запуск bootstrap их не добавляет: у каждого атлета отчёт ищется на всех страницах списка.
+- по одному отчёту оценки у Autotest Athlete, Evaluated Athlete (чтобы тесты 17-evaluation-reports не зависели от Submit из 12-evaluations) First Team Athlete и Second Athlete (71604, дети Pair Parent Two): четыре Submit. Повторный запуск bootstrap их не добавляет: у каждого атлета отчёт ищется на всех страницах списка.
 
 **Общее для стенда:** Prebuilt-план сисадмина «Prebuilt Base Plan»: Prebuilt-планы видны всем организациям одного вида спорта, поэтому он один на стенд.
 
