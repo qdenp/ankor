@@ -74,8 +74,8 @@ function person(key: string, firstName: string, lastName: string) {
 export const PEOPLE = {
   owner: person('owner', 'Autotest', 'Owner'),
   coach: person('coach', 'Autotest', 'Coach'),
-  parent: person('parent', 'Autotest', 'Parent'),
-  athlete: person('athlete', 'Autotest', 'Athlete'),
+  parent: person('parent-primary', 'Primary Team', 'Parent'),
+  athlete: person('athlete-primary', 'Primary Team', 'Athlete'),
   /** Его оценивают тесты 12-evaluations; вход под ним — только в отдельном контексте (71563) */
   evaluatedAthlete: person('athlete-evaluated', 'Evaluated', 'Athlete'),
   /** Его оценивает тест 71563 (Submit ниже 3): отдельный атлет и команда, чтобы Submit двух групп 12-evaluations не пересекались */
@@ -152,8 +152,10 @@ export const STAND = {
   /** Позиция атлета (обязательна при импорте CSV); в форме New Athlete выбирается по умолчанию */
   position: 'Attack',
   teams: {
-    /** Команда Autotest Athlete (его отчёты видят тесты 17-evaluation-reports); регистрация организации создаёт её первой */
+    /** Первая команда организации (её создаёт регистрация); в ней остались деактивированные старые атлеты, поэтому не оценивается */
     main: 'Autotest Team Athlete',
+    /** Команда Primary Team Athlete (его отчёты видят тесты 17-evaluation-reports) */
+    primary: 'Autotest Team Primary',
     /**
      * Команда Evaluated Athlete, которого оценивают тесты 12-evaluations. В каждой оцениваемой команде ровно один атлет:
      * таблица оценки показывает по колонке и кнопке «Add +» на атлета, а Page Object рассчитан на одну колонку

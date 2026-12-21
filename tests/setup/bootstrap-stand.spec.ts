@@ -245,6 +245,7 @@ test.describe('Bootstrap test stand', () => {
   test('teams of the main organization', async ({ page }) => {
     await signIn(page, PEOPLE.owner.email, PASSWORD);
     await ensureTeam(page, STAND.teams.main);
+    await ensureTeam(page, STAND.teams.primary);
     await ensureTeam(page, STAND.teams.evaluated);
     await ensureTeam(page, STAND.teams.first);
     await ensureTeam(page, STAND.teams.second);
@@ -294,7 +295,7 @@ test.describe('Bootstrap test stand', () => {
 
   test('athletes, coach and parent of the main organization', async ({ page }) => {
     await signIn(page, PEOPLE.owner.email, PASSWORD);
-    await ensureAthlete(page, PEOPLE.athlete, STAND.teams.main, 'Female');
+    await ensureAthlete(page, PEOPLE.athlete, STAND.teams.primary, 'Female');
     await ensureAthlete(page, PEOPLE.evaluatedAthlete, STAND.teams.evaluated, 'Male');
     await ensureAthlete(page, PEOPLE.workoutAthlete, STAND.teams.workout, 'Male');
     await ensureAthlete(page, PEOPLE.twoOrgsAthlete, STAND.teams.twoOrgs, 'Female');
@@ -307,7 +308,7 @@ test.describe('Bootstrap test stand', () => {
     // Тесты 17-evaluation-reports видят отчёты обоих атлетов, не дожидаясь Submit из 12-evaluations (роли идут
     // параллельно). Submit оценивает всю команду, поэтому у каждого атлета своя команда
     await signIn(page, PEOPLE.owner.email, PASSWORD);
-    await ensureReport(page, browser, baseURL, PEOPLE.athlete, STAND.teams.main, STAND.evaluationTemplate.skills[0]);
+    await ensureReport(page, browser, baseURL, PEOPLE.athlete, STAND.teams.primary, STAND.evaluationTemplate.skills[0]);
     await ensureReport(page, browser, baseURL, PEOPLE.evaluatedAthlete, STAND.teams.evaluated, STAND.evaluationTemplate.skills[0]);
     // У Workout Athlete отчёт должен быть до теста 71563: тест ждёт, пока самый новый отчёт атлета сменится
     await ensureReport(page, browser, baseURL, PEOPLE.workoutAthlete, STAND.teams.workout, STAND.evaluationTemplate.skills[0]);
