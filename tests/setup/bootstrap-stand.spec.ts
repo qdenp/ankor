@@ -394,7 +394,8 @@ test.describe('Bootstrap test stand', () => {
     if (!(await easyJoinPage.findCode(team, 'Expired'))) {
       await easyJoinPage.createJoinCode({ team, maxUses: 1, expiresAt: STAND.joinCodes.expiredAt });
     }
-    if (!(await easyJoinPage.findCode(team, '1 / 1'))) {
+    // Атлет уже есть, а кода нет — регистрироваться заново нельзя (email занят): исчерпанный код тогда пересоздают вручную (docs/stand-bootstrap.md)
+    if (!(await easyJoinPage.findCode(team, /\b1 \/ 1(?!\d)/)) && !(await canSignIn(PEOPLE.usersJoinedAthlete.email, PASSWORD))) {
       const code = await easyJoinPage.createJoinCode({ team, maxUses: 1, expiresAt: STAND.joinCodes.fullyUsedExpiresAt });
       const joined = PEOPLE.usersJoinedAthlete;
       const context = await browser.newContext({ baseURL });

@@ -364,6 +364,7 @@ test.describe('Owner Sign Up Join Code Validation', () => {
 
   const JOIN_CODES_TEAM = STAND.teams.joinCodes;
   const CODE_ERROR = 'Invalid or expired join code.';
+  const FULLY_USED_MARKER = /\b1 \/ 1(?!\d)/; // не совпадёт с «1 / 10»
 
   test.beforeEach(async ({ loginAs }) => {
     await loginAs('usersOwner');
@@ -387,7 +388,7 @@ test.describe('Owner Sign Up Join Code Validation', () => {
     }
   }
 
-  async function findPermanentCode(page: Page, marker: string): Promise<string> {
+  async function findPermanentCode(page: Page, marker: string | RegExp): Promise<string> {
     const easyJoinPage = new EasyJoinPage(page);
     await easyJoinPage.goto();
     const code = await easyJoinPage.findCode(JOIN_CODES_TEAM, marker);
@@ -410,7 +411,7 @@ test.describe('Owner Sign Up Join Code Validation', () => {
    */
   test('registration with a fully used join code is rejected', async ({ page, browser, baseURL }) => {
     await allure.allureId('71083');
-    await expectCodeRejected(browser, baseURL, await findPermanentCode(page, '1 / 1'));
+    await expectCodeRejected(browser, baseURL, await findPermanentCode(page, FULLY_USED_MARKER));
   });
 
   /**
@@ -422,8 +423,15 @@ test.describe('Owner Sign Up Join Code Validation', () => {
     const easyJoinPage = new EasyJoinPage(page);
     await easyJoinPage.goto();
     const code = await easyJoinPage.createJoinCode({ team: JOIN_CODES_TEAM, maxUses: 8 });
-    await easyJoinPage.deleteJoinCode(code);
-    await expectCodeRejected(browser, baseURL, code);
+    let deleted = false;
+    try {
+      await easyJoinPage.deleteJoinCode(code);
+      deleted = true;
+      await expectCodeRejected(browser, baseURL, code);
+    } finally {
+      // Удаление не прошло — активный код сломал бы счётчик «0 / 8» соседних тестов
+      if (!deleted) await easyJoinPage.removeJoinCode(code);
+    }
   });
 
   /**
@@ -449,9 +457,7 @@ test.describe('Owner Sign Up Join Code Validation', () => {
         await signUpPage.parentEmailInput.fill('parent@');
         await signUpPage.submitRegistration();
         // Поле Parent email — type=email: невалидное значение блокирует отправку встроенной проверкой браузера (aria-invalid не ставится)
-        await expect
-          .poll(() => signUpPage.parentEmailInput.evaluate((input) => (input as HTMLInputElement).validity.valid), { message: 'Invalid parent email should block the form' })
-          .toBe(false);
+        await expect.poll(() => signUpPage.isParentEmailValid(), { message: 'Invalid parent email should block the form' }).toBe(false);
         await expect(tab, 'Registration must not pass').toHaveURL(/sign-up/);
       } finally {
         await context.close();

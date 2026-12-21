@@ -63,12 +63,19 @@ test.describe('Owner Easy Join Tests', () => {
     const easyJoinPage = new EasyJoinPage(page);
     await easyJoinPage.goto();
     const code = await easyJoinPage.createJoinCode({ team: STAND.teams.joinCodes, maxUses: 9 });
+    let deleted = false;
 
-    await easyJoinPage.openDeleteDialog(code);
-    await expect(easyJoinPage.deleteDialog, 'The confirmation should name the code').toContainText(code);
-    await easyJoinPage.confirmDelete();
+    try {
+      await easyJoinPage.openDeleteDialog(code);
+      await expect(easyJoinPage.deleteDialog, 'The confirmation should name the code').toContainText(code);
+      await easyJoinPage.confirmDelete();
+      deleted = true;
 
-    await expect(easyJoinPage.getRow(code), 'The deleted code should be gone from the list').toBeHidden();
+      await expect(easyJoinPage.getRow(code), 'The deleted code should be gone from the list').toBeHidden();
+    } finally {
+      // Тест упал до удаления — убираем код сами
+      if (!deleted) await easyJoinPage.removeJoinCode(code);
+    }
   });
 
   /**

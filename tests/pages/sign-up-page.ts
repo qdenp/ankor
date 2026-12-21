@@ -63,6 +63,11 @@ export class SignUpPage extends BasePage {
     this.termsLink = page.getByRole('link', { name: 'Terms of Service' });
   }
 
+  /** Проходит ли значение Parent email встроенную проверку браузера (поле type=email) */
+  async isParentEmailValid(): Promise<boolean> {
+    return this.parentEmailInput.evaluate((input) => (input as HTMLInputElement).validity.valid);
+  }
+
   /** Сообщение формы по тексту (ошибка поля, ответ сервера) */
   getMessage(text: string): Locator {
     return this.page.getByText(text, { exact: true });

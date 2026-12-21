@@ -104,8 +104,9 @@ export class EasyJoinPage extends BasePage {
    * Код команды из списка по пометке в строке («Expired», «1 / 1»); null, если такого нет. Страница списка уже открыта.
    * Список грузится после перехода, поэтому ждём окончания загрузки (waitForLoading в goto)
    */
-  async findCode(team: string, marker: string): Promise<string | null> {
-    const texts = await this.rows.filter({ hasText: team }).filter({ hasText: marker }).allInnerTexts();
+  async findCode(team: string, marker: string | RegExp): Promise<string | null> {
+    // Пометку ищем в видимом тексте строки (innerText): hasText с регулярным выражением работает по textContent без пробелов между ячейками
+    const texts = (await this.rows.filter({ hasText: team }).allInnerTexts()).filter((text) => (typeof marker === 'string' ? text.includes(marker) : marker.test(text)));
     return texts[0]?.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/)?.[0] ?? null;
   }
 
