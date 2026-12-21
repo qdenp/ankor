@@ -356,6 +356,9 @@ test.describe('Owner Evaluation Workout', () => {
  * только для открытия формы: оценка нигде не сохраняется, черновик удаляется на случай, если приложение сохранит его вопреки
  * проверке.
  */
+// Команда, которую никто не оценивает: тест 71493 ничего не сохраняет (если приложение всё же сохранит черновик, он не пересечётся с Workout)
+const RATING_LIMITS_TEAM_NAME = STAND.teams.first;
+
 test.describe('Owner Evaluation Rating Limits', () => {
   test.describe.configure({ mode: 'serial' });
   let testStartedAt: Date;
@@ -366,7 +369,7 @@ test.describe('Owner Evaluation Rating Limits', () => {
   });
 
   test.afterEach(async ({ page }) => {
-    await new EvaluationPage(page).deleteDraftsCreatedSince(testStartedAt, WORKOUT_TEAM_NAME);
+    await new EvaluationPage(page).deleteDraftsCreatedSince(testStartedAt, RATING_LIMITS_TEAM_NAME);
   });
 
   /**
@@ -385,7 +388,7 @@ test.describe('Owner Evaluation Rating Limits', () => {
     await evaluationPage.goto();
     await evaluationPage.clickNewEvaluation();
     await evaluationPage.selectScorecardTemplate(STAND.evaluationTemplateSix.name);
-    await evaluationPage.selectTeam(WORKOUT_TEAM_NAME);
+    await evaluationPage.selectTeam(RATING_LIMITS_TEAM_NAME);
 
     // [step 2] Пять категорий с оценками 1 и 2
     for (const [index, category] of categories.slice(0, 5).entries()) {
