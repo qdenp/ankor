@@ -162,7 +162,7 @@ export const STAND = {
     /** Команда Workout Athlete (71563): один атлет, как и в evaluated */
     workout: 'Autotest Team Workout',
     /** Первая команда для 71604: только First Athlete, который никогда не получает новых отчётов */
-    first: 'Autotest Team A',
+    first: 'Autotest Team First',
     /** Вторая команда: только Second Athlete — Submit оценивает всю команду, лишние атлеты получили бы лишние отчёты */
     second: 'Autotest Team B',
     /** Команда атлета двух организаций в основной организации: отдельная, чтобы его не оценивали тесты команды main */

@@ -82,6 +82,7 @@ npm run test:all 2>&1 > reports\test-output.log         # или npm run test:<�
 - Credentials — только из `.env.d333afta2q6llv` (не коммитить); в CI — GitHub Secrets. Пароль у всех тестовых аккаунтов один (`ANKOR_TEST_PASSWORD`), в код не писать.
 - Все аккаунты тестов — plus-адреса тестового ящика Gmail (`ANKOR_MAIL_ADDRESS`): постоянные — `PEOPLE` в `config.ts`, временные — `tempEmail('<роль>')`. Сисадмин — отдельный существующий аккаунт (роль не выдаётся через интерфейс).
 - Константы (имена организаций, команд, шаблона, планов, числа) — `config.ts` (`STAND`, `ORGANIZATIONS`, `PLANS`); имена данных стенда в тестах не набирать вручную.
+- **Имена данных стенда не должны быть началом друг друга** (команды, планы; организации давно названы «Ankor Autotests…» и выбираются по email owner): поиск и выбор опций в интерфейсе — по подстроке. «Autotest Team A» совпала с «Autotest Team Athlete», `ensureTeam` не создал команду, а First Athlete попал не в ту. Проверяет `npm run lint`.
 - Постоянные данные стенда создаёт `npm run stand:bootstrap` (идемпотентно); развёртывание на новом ящике или стенде — `docs/stand-bootstrap.md`. Новые постоянные данные — шагом в `tests/setup/bootstrap-stand.spec.ts`, а не отдельным разовым тестом, и в том же PR — запись в `docs/stand-bootstrap.md` (аккаунты, команды, планы, отчёты, `PROTECTED_USERS`/keep-список): по нему поднимают новый стенд и переезжают на свежие организации.
 
 ## 6. Названия тестов и кейсы TestOps

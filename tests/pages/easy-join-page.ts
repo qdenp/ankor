@@ -61,8 +61,8 @@ export class EasyJoinPage extends BasePage {
   }
 
   /** Коды, показанные в списке (UUID из текста строк) */
-  private async getCodes(): Promise<string[]> {
-    const all = await this.rows.allInnerTexts();
+  private async getCodes(counter?: string): Promise<string[]> {
+    const all = (await this.rows.allInnerTexts()).filter((text) => !counter || text.includes(counter));
     return all.map((text) => text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/)?.[0]).filter((code): code is string => !!code);
   }
 
@@ -74,8 +74,12 @@ export class EasyJoinPage extends BasePage {
     if (params.maxUses !== undefined) await this.maxUsesInput.fill(String(params.maxUses));
   }
 
-  /** Создать код и вернуть его: новый UUID в списке — тот, которого не было до создания */
+  /**
+   * Создать код и вернуть его: новый UUID в списке — тот, которого не было до создания. Параллельные группы создают коды
+   * в той же организации, поэтому новый код ищем среди строк с «0 / maxUses» — группы берут разные maxUses (03-signup: 5 и 6, 14-easy-join: 7).
+   */
   async createJoinCode(params: { team: string; maxUses?: number }): Promise<string> {
+    const counter = params.maxUses === undefined ? undefined : `0 / ${params.maxUses}`;
     const before = await this.getCodes();
     await this.newJoinCodeButton.click();
     await expect(this.newJoinCodeHeading).toBeVisible();
@@ -86,12 +90,18 @@ export class EasyJoinPage extends BasePage {
     let created = '';
     await expect
       .poll(async () => {
-        const added = (await this.getCodes()).filter((code) => !before.includes(code));
+        const added = (await this.getCodes(counter)).filter((code) => !before.includes(code));
         created = added[0] ?? '';
         return added.length;
       }, { message: 'A new join code should appear in the list', timeout: TIMEOUTS.long })
       .toBe(1);
     return created;
+  }
+
+  /** Открыть список и удалить код (для уборки в finally) */
+  async removeJoinCode(code: string): Promise<void> {
+    await this.goto();
+    await this.deleteJoinCode(code);
   }
 
   /** Удалить код через меню More actions строки */

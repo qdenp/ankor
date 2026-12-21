@@ -89,6 +89,17 @@ for (const [kind, value] of standData) {
   }
 }
 
+// Имена данных стенда не должны быть началом друг друга: поиск и выбор опций в интерфейсе идут по подстроке (AGENTS §5)
+const standNames = standData.filter(([kind]) => kind === 'команда' || kind === 'план');
+for (const [kindA, a] of standNames) {
+  for (const [kindB, b] of standNames) {
+    if (a !== b && b.toLowerCase().startsWith(a.toLowerCase())) {
+      problems++;
+      console.error(`tests/config.ts: ${kindA} «${a}» — начало имени ${kindB} «${b}»; поиск по подстроке найдёт не то (AGENTS.md §5)`);
+    }
+  }
+}
+
 if (problems) {
   console.error(`\n${problems} problem(s)`);
   process.exit(1);

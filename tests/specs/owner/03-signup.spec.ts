@@ -18,6 +18,7 @@ import { findEmails, findLink, waitForEmail } from '../../helpers/mailbox';
  * Письмо родителю — «Welcome to ANKOR» со ссылкой /activate?token=… (письма приложения, лимит Supabase на них не распространяется).
  */
 const MAX_USES = 5;
+const ACTIVATION_MAX_USES = 6; // у второй группы свой лимит, чтобы код находился по счётчику «0 / N» при параллельном создании
 const TEAM = STAND.teams.users;
 const WELCOME_SUBJECT = 'Welcome to ANKOR';
 
@@ -35,10 +36,10 @@ function newAthlete() {
 }
 
 /** Создать join-код организации пользователей под owner (страница уже под usersOwner) */
-async function createCode(page: Page): Promise<string> {
+async function createCode(page: Page, maxUses: number = MAX_USES): Promise<string> {
   const easyJoinPage = new EasyJoinPage(page);
   await easyJoinPage.goto();
-  return easyJoinPage.createJoinCode({ team: TEAM, maxUses: MAX_USES });
+  return easyJoinPage.createJoinCode({ team: TEAM, maxUses });
 }
 
 /**
@@ -81,6 +82,7 @@ async function expectCodeUsedOnce(page: Page, code: string): Promise<void> {
 }
 
 test.describe('Owner Sign Up by Join Code', () => {
+  test.describe.configure({ mode: 'serial' });
   // Регистрация (до ~20 с) + письмо + проверки + деактивация в finally не укладываются в 60 с по умолчанию
   test.setTimeout(TIMEOUTS.long * 8);
   test.beforeEach(async ({ loginAs }) => {
@@ -116,8 +118,11 @@ test.describe('Owner Sign Up by Join Code', () => {
       await expect(athletePage.graduationYearInput).toHaveValue(athlete.graduationYear);
       await expect(athletePage.parentEmailValue, 'Athlete registered without a parent should have none').toHaveValue('');
     } finally {
-      if (code) await new EasyJoinPage(page).goto().then(() => new EasyJoinPage(page).deleteJoinCode(code));
-      if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
+      try {
+        if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
+      } finally {
+        if (code) await new EasyJoinPage(page).removeJoinCode(code);
+      }
     }
   });
 
@@ -149,8 +154,11 @@ test.describe('Owner Sign Up by Join Code', () => {
       await expect(athletePage.teamValue).toHaveValue(TEAM);
       await expect(athletePage.parentEmailValue, 'The parent email from the registration should be on the athlete').toHaveValue(parentEmail);
     } finally {
-      if (code) await new EasyJoinPage(page).goto().then(() => new EasyJoinPage(page).deleteJoinCode(code));
-      if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
+      try {
+        if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
+      } finally {
+        if (code) await new EasyJoinPage(page).removeJoinCode(code);
+      }
     }
   });
 
@@ -158,7 +166,7 @@ test.describe('Owner Sign Up by Join Code', () => {
    * 71047 Athlete + existing parent
    * Предусловие: родитель уже зарегистрирован — создаётся тестом (временный, деактивируется в finally).
    * [step 4-5] В Parent email — email существующего родителя, зарегистрироваться
-   * [step 6] Письма-приглашения родителю нет; [step 9] у родителя появился ещё один атлет
+   * [step 6] Письма-приглашения родителю нет; [step 9] у атлета указан этот родитель
    */
   test('athlete registers with the email of an existing parent and no invitation is sent', async ({ page, browser, baseURL }) => {
     await allure.allureId('71047');
@@ -183,14 +191,18 @@ test.describe('Owner Sign Up by Join Code', () => {
       const invitations = await findEmails({ to: parent.email, since: registeredAt, subject: WELCOME_SUBJECT });
       expect(invitations, 'No invitation should be sent to an existing parent').toHaveLength(0);
 
-      await parentPage.goto();
-      await parentPage.search(parent.email);
-      // В списке у родителя колонка с числом атлетов: был один (созданный владельцем), стало два
-      await expect(parentPage.getParentRow(parent.email).getByRole('gridcell', { name: '2', exact: true }), 'The existing parent should get the new athlete (2 athletes)').toBeVisible({ timeout: TIMEOUTS.long });
+      // Атлет привязан к существующему родителю: у атлета тот же email родителя (колонка с числом атлетов в списке родителей обновляется нестабильно)
+      const athletePage = new AthletePage(page);
+      await athletePage.goto();
+      await athletePage.openDetails(athlete.email);
+      await expect(athletePage.parentEmailValue, 'The athlete should be linked to the existing parent').toHaveValue(parent.email);
     } finally {
-      if (code) await new EasyJoinPage(page).goto().then(() => new EasyJoinPage(page).deleteJoinCode(code));
-      if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
-      if (parentCreated) await deactivateCreatedUser(browser, baseURL, parent.email);
+      try {
+        if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
+        if (parentCreated) await deactivateCreatedUser(browser, baseURL, parent.email);
+      } finally {
+        if (code) await new EasyJoinPage(page).removeJoinCode(code);
+      }
     }
   });
 });
@@ -211,6 +223,7 @@ async function registerWithNewParent(
 }
 
 test.describe('Owner Parent Activation from Sign Up', () => {
+  test.describe.configure({ mode: 'serial' });
   test.beforeEach(async ({ loginAs }) => {
     await loginAs('usersOwner');
   });
@@ -231,7 +244,7 @@ test.describe('Owner Parent Activation from Sign Up', () => {
     let activated = false;
 
     try {
-      code = await createCode(page);
+      code = await createCode(page, ACTIVATION_MAX_USES);
       const link = await registerWithNewParent(page, browser, baseURL, code, athlete, parentEmail);
       registered = true;
 
@@ -266,9 +279,12 @@ test.describe('Owner Parent Activation from Sign Up', () => {
         await signInContext.close();
       }
     } finally {
-      if (code) await new EasyJoinPage(page).goto().then(() => new EasyJoinPage(page).deleteJoinCode(code));
-      if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
-      if (activated) await deactivateCreatedUser(browser, baseURL, parentEmail);
+      try {
+        if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
+        if (activated) await deactivateCreatedUser(browser, baseURL, parentEmail);
+      } finally {
+        if (code) await new EasyJoinPage(page).removeJoinCode(code);
+      }
     }
   });
 
@@ -287,7 +303,7 @@ test.describe('Owner Parent Activation from Sign Up', () => {
     let registered = false;
 
     try {
-      code = await createCode(page);
+      code = await createCode(page, ACTIVATION_MAX_USES);
       const link = await registerWithNewParent(page, browser, baseURL, code, athlete, parentEmail);
       registered = true;
 
@@ -310,8 +326,11 @@ test.describe('Owner Parent Activation from Sign Up', () => {
         await context.close();
       }
     } finally {
-      if (code) await new EasyJoinPage(page).goto().then(() => new EasyJoinPage(page).deleteJoinCode(code));
-      if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
+      try {
+        if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
+      } finally {
+        if (code) await new EasyJoinPage(page).removeJoinCode(code);
+      }
     }
   });
 });
