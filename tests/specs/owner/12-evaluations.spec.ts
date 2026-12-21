@@ -141,7 +141,7 @@ test.describe('Owner Evaluation Tests', () => {
   /**
    * TC-71494 Рейтинг категории ниже 3 раскрывает под-скиллы
    * Сохраняется черновиком (Submit не нужен — отчёт неудаляем); черновик удаляет afterEach.
-   * TC-71493 (не больше 5 категорий ниже 3) не проверяется: нужен шаблон с 6 категориями (REVIEW-PLAN 1.5).
+   * TC-71493 (не больше 5 категорий ниже 3) — отдельная группа ниже (шаблон с шестью категориями).
    */
   test('should handle rating below 3 with sub-skills', async ({ page }) => {
     await allure.allureId('71494');
@@ -346,5 +346,53 @@ test.describe('Owner Evaluation Workout', () => {
     } finally {
       await athleteContext.close();
     }
+  });
+});
+
+/**
+ * TC-71493 — отдельная группа: шаблон с шестью категориями (bootstrap, STAND.evaluationTemplateSix) и своя команда Workout
+ * только для открытия формы: оценка нигде не сохраняется, черновик удаляется на случай, если приложение сохранит его вопреки
+ * проверке.
+ */
+test.describe('Owner Evaluation Rating Limits', () => {
+  let testStartedAt: Date;
+
+  test.beforeEach(async ({ loginAs }) => {
+    testStartedAt = new Date();
+    await loginAs('owner');
+  });
+
+  test.afterEach(async ({ page }) => {
+    await new EvaluationPage(page).deleteDraftsCreatedSince(testStartedAt, WORKOUT_TEAM_NAME);
+  });
+
+  /**
+   * TC-71493 Можно сделать оценку менее 3 только для 5 категорий
+   * [step 1] Открыть evaluation с шаблоном из шести категорий
+   * [step 2] Пяти категориям поставить 1 и 2
+   * [step 3] Шестой поставить 2 → [step 3.1] валидация: ниже 3 не больше пяти категорий
+   *   (сообщение появляется при сохранении; сохранение не происходит)
+   */
+  test('should not allow ratings below 3 for more than 5 categories', async ({ page }) => {
+    await allure.allureId('71493');
+    const evaluationPage = new EvaluationPage(page);
+    const categories = STAND.evaluationTemplateSix.categories.map((category) => category.name);
+
+    // [step 1]
+    await evaluationPage.goto();
+    await evaluationPage.clickNewEvaluation();
+    await evaluationPage.selectScorecardTemplate(STAND.evaluationTemplateSix.name);
+    await evaluationPage.selectTeam(WORKOUT_TEAM_NAME);
+
+    // [step 2] Пять категорий с оценками 1 и 2
+    for (const [index, category] of categories.slice(0, 5).entries()) {
+      await evaluationPage.rateCategoryByName(category, index % 2 === 0 ? 1 : 2);
+    }
+
+    // [step 3] Шестая категория с оценкой 2
+    await evaluationPage.rateCategoryByName(categories[5], 2);
+    await evaluationPage.saveAsDraftButton.click();
+    await expect(evaluationPage.belowThreeLimitAlert, 'More than 5 ratings below 3 should be rejected').toBeVisible({ timeout: TIMEOUTS.long });
+    await expect(evaluationPage.heading, 'The evaluation should not be saved: the form stays open').toBeVisible();
   });
 });

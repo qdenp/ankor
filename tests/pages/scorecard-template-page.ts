@@ -188,6 +188,28 @@ export class ScorecardTemplatePage extends BasePage {
     await this.waitForLoading();
   }
 
+  /**
+   * Шаблон с несколькими категориями по одному навыку, у каждого навыка своё видео (как в createScorecardWithSkills:
+   * окно выбора навыков в оценке показывает по одному пункту на видео). Так устроен шаблон STAND.evaluationTemplateSix
+   */
+  async createScorecardWithCategories(params: { name: string; categories: ReadonlyArray<{ name: string; skill: string }> }): Promise<void> {
+    const [first, ...others] = params.categories;
+    await this.clickNewScorecard();
+    await this.fillScorecardName(params.name);
+    await this.fillFirstCategory({ categoryName: first.name, skillName: first.skill });
+    for (const [index, category] of others.entries()) {
+      await this.addCategoryButton.click();
+      // Новая категория добавляется в конец: ждём её поле, иначе заполнили бы предыдущую
+      await expect(this.page.getByRole('textbox', { name: 'Category name' })).toHaveCount(index + 2);
+      await this.page.getByRole('textbox', { name: 'Category name' }).last().fill(category.name);
+      await this.skillNameInputs.last().fill(category.skill);
+      await this.selectDistinctVideo(index + 1);
+    }
+    await this.createButton.click();
+    await expect(this.page).toHaveURL(/\/scorecards/, { timeout: TIMEOUTS.long });
+    await this.waitForLoading();
+  }
+
   /** Сохранить открытую форму Edit и вернуться к списку */
   async saveScorecard(): Promise<void> {
     await this.saveButton.click();

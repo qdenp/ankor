@@ -39,6 +39,7 @@ export class EvaluationPage extends BasePage {
   readonly ratingInput: Locator;
   /** Предупреждение о недопустимом рейтинге: "Values should be whole numbers from 1 to 5." */
   readonly ratingRangeAlert: Locator;
+  readonly belowThreeLimitAlert: Locator;
 
   // Report: блок "Recommended drills" — персонализированный workout (дриллы с Play / View)
   readonly recommendedDrillsHeading: Locator;
@@ -127,6 +128,8 @@ export class EvaluationPage extends BasePage {
     this.categoryRatingCells = page.getByRole('gridcell').filter({ hasText: '—' });
     this.ratingInput = page.locator('input[type="number"]').first();
     this.ratingRangeAlert = page.getByRole('alert').filter({ hasText: /from 1 to 5/ });
+    // Появляется при сохранении, если ниже 3 оценено больше пяти категорий: "You can only give 5 ratings below 3."
+    this.belowThreeLimitAlert = page.getByRole('alert').filter({ hasText: /only give 5 ratings below 3/ });
 
     // Table
     this.tableRows = page.getByRole('row');
@@ -243,6 +246,25 @@ export class EvaluationPage extends BasePage {
     await expect(input).toBeVisible();
     await input.fill(String(rating));
     await this.page.keyboard.press('Tab');
+  }
+
+  /**
+   * Оценить категорию по названию. Оценка ниже 3 раскрывает окно подскиллов: ставим им ту же оценку и сохраняем
+   * (в шаблоне STAND.evaluationTemplateSix у категории один навык)
+   */
+  async rateCategoryByName(category: string, rating: number): Promise<void> {
+    const cell = this.getCategoryRatingCell(category);
+    await expect(cell).toBeVisible();
+    await cell.click();
+    await expect(this.ratingInput).toBeVisible();
+    await this.ratingInput.fill(String(rating));
+    await this.page.keyboard.press('Tab');
+    if (rating < 3) {
+      await expect(this.subskillsPopupTitle).toBeVisible({ timeout: TIMEOUTS.long });
+      await this.setSubskillRating(category, rating);
+      await this.saveSubskillRatings();
+    }
+    await expect(cell).toHaveText(String(rating));
   }
 
   /** Изменение существующей оценки в rating-ячейке (когда уже есть значение) */

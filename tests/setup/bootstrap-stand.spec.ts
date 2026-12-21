@@ -278,6 +278,20 @@ test.describe('Bootstrap test stand', () => {
     }
   });
 
+  test('evaluation template with six categories', async ({ page }) => {
+    // Для 71493 «не больше 5 категорий ниже 3»: шаблон неудаляем, создаётся один раз
+    const template = STAND.evaluationTemplateSix;
+    await signIn(page, PEOPLE.owner.email, PASSWORD);
+    const templatesPage = new ScorecardTemplatePage(page);
+    await templatesPage.goto();
+    await templatesPage.search(template.name);
+    if (!(await appears(templatesPage.getRow(template.name)))) {
+      await templatesPage.createScorecardWithCategories({ name: template.name, categories: template.categories });
+      await templatesPage.search(template.name);
+    }
+    await expect(templatesPage.getRow(template.name)).toBeVisible({ timeout: TIMEOUTS.long });
+  });
+
   test('athletes, coach and parent of the main organization', async ({ page }) => {
     await signIn(page, PEOPLE.owner.email, PASSWORD);
     await ensureAthlete(page, PEOPLE.athlete, STAND.teams.main, 'Female');
