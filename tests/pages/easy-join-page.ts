@@ -67,18 +67,20 @@ export class EasyJoinPage extends BasePage {
   }
 
   /** Заполнить форму New Join Code (поля, которые не заданы, остаются со значениями по умолчанию) */
-  async fillJoinCodeForm(params: { team: string; maxUses?: number }): Promise<void> {
+  async fillJoinCodeForm(params: { team: string; maxUses?: number; expiresAt?: string }): Promise<void> {
     await expect(this.teamSelect).toBeEnabled({ timeout: TIMEOUTS.long });
     await this.teamSelect.click();
     await this.page.getByRole('option', { name: params.team }).click();
     if (params.maxUses !== undefined) await this.maxUsesInput.fill(String(params.maxUses));
+    // Поле datetime-local: «2020-01-01T00:00»; прошедшая дата создаёт сразу просроченный код
+    if (params.expiresAt) await this.expiresAtInput.fill(params.expiresAt);
   }
 
   /**
    * Создать код и вернуть его: новый UUID в списке — тот, которого не было до создания. Параллельные группы создают коды
    * в той же организации, поэтому новый код ищем среди строк с «0 / maxUses» — группы берут разные maxUses (03-signup: 5 и 6, 14-easy-join: 7).
    */
-  async createJoinCode(params: { team: string; maxUses?: number }): Promise<string> {
+  async createJoinCode(params: { team: string; maxUses?: number; expiresAt?: string }): Promise<string> {
     const counter = params.maxUses === undefined ? undefined : `0 / ${params.maxUses}`;
     const before = await this.getCodes();
     await this.newJoinCodeButton.click();
@@ -96,6 +98,15 @@ export class EasyJoinPage extends BasePage {
       }, { message: 'A new join code should appear in the list', timeout: TIMEOUTS.long })
       .toBe(1);
     return created;
+  }
+
+  /**
+   * Код команды из списка по пометке в строке («Expired», «1 / 1»); null, если такого нет. Страница списка уже открыта.
+   * Список грузится после перехода, поэтому ждём окончания загрузки (waitForLoading в goto)
+   */
+  async findCode(team: string, marker: string): Promise<string | null> {
+    const texts = await this.rows.filter({ hasText: team }).filter({ hasText: marker }).allInnerTexts();
+    return texts[0]?.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/)?.[0] ?? null;
   }
 
   /** Открыть список и удалить код (для уборки в finally) */
