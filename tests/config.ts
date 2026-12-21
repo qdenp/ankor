@@ -339,7 +339,7 @@ export const PAGES = {
   scorecards: '/scorecard-templates',
   evaluations: '/evaluations',
   practicePlans: '/practice-plans',
-  easyJoin: '/easy-join',
+  easyJoin: '/easy-join-codes',
   manageUsers: '/manage-users',
   notifications: '/notifications',
 } as const;
