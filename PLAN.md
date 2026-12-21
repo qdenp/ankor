@@ -28,20 +28,20 @@
 
 | Feature | Кейсов | ✅ | ⏭️ | ❌ |
 |---|---|---|---|---|
-| Ankor - 1 version | 179 | 86 | 4 | 89 |
+| Ankor - 1 version | 179 | 87 | 4 | 88 |
 | 2 version | 52 | 6 | 0 | 46 |
 | (автоматический кейс) | 1 | 1 | 0 | 0 |
-| **Всего** | **232** | **93** | **4** | **135** |
-| ⭐ Основная регрессия | 90 | 71 | 4 | 15 |
+| **Всего** | **232** | **94** | **4** | **134** |
+| ⭐ Основная регрессия | 90 | 72 | 4 | 14 |
 
 ## Ankor - 1 version
 
-### Athlete (1/8)
+### Athlete (2/8)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
 | 71149 | ⭐ Manually Add Athlete by coach | ✅ | coach/05-athletes.spec.ts — создание атлета в организации пользователей, вход созданным; обязательны ещё graduation year и position |
-| 71182 | ⭐ Add athlete + parent | ❌ |  |
+| 71182 | ⭐ Add athlete + parent | ✅ | Add athlete + parent (owner/05-athletes) |
 | 71215 | ⭐ Add athlete + parent  existing | ❌ |  |
 | 71216 | Add manual > check email | ❌ |  |
 | 71217 | Add manual > check email already registrated | ❌ |  |

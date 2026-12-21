@@ -41,6 +41,10 @@ export class AthletePage extends BasePage {
   readonly detailsHeading: Locator;
   readonly teamValue: Locator;
   readonly parentEmailValue: Locator;
+  // Блок Parents info формы создания: при заполнении email обязательны имя, фамилия и Relationship
+  readonly parentFirstNameInput: Locator;
+  readonly parentLastNameInput: Locator;
+  readonly parentRelationshipSelect: Locator;
 
 
   constructor(page: Page) {
@@ -56,6 +60,9 @@ export class AthletePage extends BasePage {
     // На странице просмотра команда — текстовое поле (в форме создания — combobox)
     this.teamValue = page.getByRole('textbox', { name: 'Team', exact: true });
     this.parentEmailValue = page.getByRole('textbox', { name: 'Parent email' });
+    this.parentFirstNameInput = page.getByRole('textbox', { name: 'Parent first name' });
+    this.parentLastNameInput = page.getByRole('textbox', { name: 'Parent last name' });
+    this.parentRelationshipSelect = page.getByRole('combobox', { name: 'Relationship' });
     this.firstNameInput = page.getByRole('textbox', { name: 'First name', exact: true });
     this.lastNameInput = page.getByRole('textbox', { name: 'Last name', exact: true });
     this.graduationYearInput = page.getByRole('spinbutton', { name: 'Graduation year' });
@@ -154,6 +161,7 @@ export class AthletePage extends BasePage {
     graduationYear: string;
     team: string;
     gender: string;
+    parent?: { firstName: string; lastName: string; email: string; relationship: string };
   }): Promise<void> {
     await this.firstNameInput.fill(params.firstName);
     await this.lastNameInput.fill(params.lastName);
@@ -165,6 +173,14 @@ export class AthletePage extends BasePage {
     await this.selectGender(params.gender);
     await this.passwordInput.fill(params.password);
     await this.confirmPasswordInput.fill(params.confirmPassword);
+    // Родитель необязателен: несуществующий email создаёт приглашение, существующий привязывается
+    if (params.parent) {
+      await this.parentFirstNameInput.fill(params.parent.firstName);
+      await this.parentLastNameInput.fill(params.parent.lastName);
+      await this.parentEmailValue.fill(params.parent.email);
+      await this.parentRelationshipSelect.click();
+      await this.page.getByRole('option', { name: params.parent.relationship, exact: true }).click();
+    }
   }
 
   /** Создание Athlete */
@@ -177,6 +193,7 @@ export class AthletePage extends BasePage {
     graduationYear: string;
     team: string;
     gender: string;
+    parent?: { firstName: string; lastName: string; email: string; relationship: string };
   }): Promise<void> {
     await this.clickNewAthlete();
     await this.fillAthleteForm(params);
