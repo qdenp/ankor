@@ -102,6 +102,8 @@ export const PEOPLE = {
   usersAthlete: person('athlete-users', 'Users Org', 'Athlete'),
   /** Коуч организации пользователей: под ним тесты, где coach создаёт пользователей (71149) */
   usersCoach: person('coach-users', 'Users Org', 'Coach'),
+  /** Атлет, зарегистрированный по постоянному исчерпанному join-коду (STAND.joinCodes, 71083): его регистрация исчерпала лимит кода */
+  usersJoinedAthlete: person('athlete-joined', 'Joined Code', 'Athlete'),
   /** Коуч организации пользователей для проверки восстановления пароля (70943): тест меняет ему пароль и возвращает прежний */
   forgotPasswordUser: person('forgot-password-users', 'Forgot', 'Password'),
   /** Owner организации, которую переименовывает sysadmin/04-organization */
@@ -173,7 +175,15 @@ export const STAND = {
     editOrg: 'Autotest Team Edit',
     /** Команда организации пользователей; регистрация организации создаёт её первой */
     users: 'Autotest Team Users',
+    /** Команда постоянных join-кодов (просроченный и исчерпанный) и тестов кодов: коды привязаны к команде, чужие команды не портим */
+    joinCodes: 'Autotest Team Join Codes',
   },
+  /**
+   * Постоянные join-коды организации пользователей (команда STAND.teams.joinCodes), создаёт bootstrap: просроченный (дата в прошлом)
+   * и исчерпанный (лимит 1, использован PEOPLE.usersJoinedAthlete). У исчерпанного срок до fullyUsedExpiresAt — после этой даты он
+   * превратится в просроченный, и его надо пересоздать (на новом стенде bootstrap создаёт заново)
+   */
+  joinCodes: { expiredAt: '2020-01-01T00:00', fullyUsedExpiresAt: '2028-12-22T00:00' },
   /** Шаблон оценки: одна категория и четыре навыка — по ним тесты 12-evaluations строят черновики и отчёт */
   evaluationTemplate: {
     name: 'Autotest Evaluation Template',

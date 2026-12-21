@@ -9,6 +9,8 @@ import { ManageUsersPage } from '../pages/manage-users-page';
 import { ScorecardTemplatePage } from '../pages/scorecard-template-page';
 import { EvaluationPage } from '../pages/evaluation-page';
 import { PlanPage } from '../pages/plan-page';
+import { EasyJoinPage } from '../pages/easy-join-page';
+import { SignUpPage } from '../pages/sign-up-page';
 import { CREDENTIALS, ORGANIZATIONS, PEOPLE, PLANS, STAND, TIMEOUTS, sharedTestPassword } from '../config';
 import { canSignIn } from '../helpers/supabase-auth';
 
@@ -380,6 +382,43 @@ test.describe('Bootstrap test stand', () => {
     // Для проверки писем восстановления пароля (70943): отдельный аккаунт, чтобы смена пароля не задела роли тестов
     await ensureCoach(page, PEOPLE.forgotPasswordUser);
     await ensureInvitedPlan(page, browser, baseURL, PLANS.usersInvited, PEOPLE.usersAthlete);
+  });
+
+  test('permanent join codes: expired and fully used', async ({ page, browser, baseURL }) => {
+    // Тесты 71081, 71083, 71848 берут готовые коды: просроченный и исчерпанный (лимит 1 — использован одним постоянным атлетом)
+    const team = STAND.teams.joinCodes;
+    await signIn(page, PEOPLE.usersOwner.email, PASSWORD);
+    await ensureTeam(page, team);
+    const easyJoinPage = new EasyJoinPage(page);
+    await easyJoinPage.goto();
+    if (!(await easyJoinPage.findCode(team, 'Expired'))) {
+      await easyJoinPage.createJoinCode({ team, maxUses: 1, expiresAt: STAND.joinCodes.expiredAt });
+    }
+    if (!(await easyJoinPage.findCode(team, '1 / 1'))) {
+      const code = await easyJoinPage.createJoinCode({ team, maxUses: 1, expiresAt: STAND.joinCodes.fullyUsedExpiresAt });
+      const joined = PEOPLE.usersJoinedAthlete;
+      const context = await browser.newContext({ baseURL });
+      try {
+        const tab = await context.newPage();
+        const signUpPage = new SignUpPage(tab);
+        await signUpPage.goto();
+        await signUpPage.fillAthleteRegistration({
+          joinCode: code,
+          firstName: joined.firstName,
+          lastName: joined.lastName,
+          email: joined.email,
+          gender: 'Male',
+          graduationYear: STAND.graduationYear,
+          position: STAND.position,
+          password: PASSWORD,
+        });
+        await signUpPage.acceptTerms();
+        await signUpPage.submitRegistration();
+        await expect.poll(() => canSignIn(joined.email, PASSWORD), { message: `${joined.email} should be able to sign in`, timeout: TIMEOUTS.long * 2 }).toBe(true);
+      } finally {
+        await context.close();
+      }
+    }
   });
 
   test('second organization with an athlete and a parent of two organizations', async ({ page, browser, baseURL }) => {

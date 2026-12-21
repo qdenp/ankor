@@ -63,6 +63,11 @@ export class SignUpPage extends BasePage {
     this.termsLink = page.getByRole('link', { name: 'Terms of Service' });
   }
 
+  /** Сообщение формы по тексту (ошибка поля, ответ сервера) */
+  getMessage(text: string): Locator {
+    return this.page.getByText(text, { exact: true });
+  }
+
   /** Переход на страницу регистрации */
   async goto(): Promise<void> {
     await this.page.goto(PAGES.signUp);

@@ -56,12 +56,15 @@
 | `admin-logout` | Logout Admin | Admin основной, используется тестом logout (`99-auth`): logout отзывает все сессии аккаунта, поэтому под основной ролью его не делаем. Admin, а не второй Owner: список организаций показывает админом одного из owner и подменил бы «Autotest Owner» |
 | `owner-users` | Users Org Owner | owner «Ankor Autotests Users» (`loginAs('usersOwner')`) |
 | `athlete-users` | Users Org Athlete | athlete «Ankor Autotests Users»: к нему тест создания родителя привязывает родителя |
+| `athlete-joined` | Joined Code Athlete | athlete «Ankor Autotests Users», команда Join Codes; зарегистрирован по постоянному исчерпанному join-коду (71083), не удалять |
 | `coach-users` | Users Org Coach | coach «Ankor Autotests Users» (`loginAs('usersCoach')`): под ним coach создаёт пользователей (71149) |
 | `forgot-password-users` | Forgot Password | coach «Ankor Autotests Users» для 70943: тест меняет ему пароль и возвращает общий |
 | `owner-edit-org` | Edit Org Owner | owner «Ankor Autotests Edit» |
 | `owner-second-org` | Second Org Owner | owner «Ankor Autotests Second» |
 | `athlete-two-orgs` | Two Orgs Athlete | athlete в основной и во второй организации |
 | `parent-two-orgs` | Two Orgs Parent | его parent, тоже в обеих организациях |
+
+**Join-коды организации пользователей** (команда «Autotest Team Join Codes», её создаёт bootstrap): постоянный просроченный код (дата окончания 2020-01-01; кейсы 71081, 71848) и постоянный исчерпанный (лимит 1, использован «Joined Code Athlete», срок до 2028-12-22; кейс 71083). После 2028-12-22 исчерпанный код станет просроченным: удалить его в Easy Join Codes и запустить bootstrap — он создаст новый (для нового атлета — новый ключ в `PEOPLE`). Коды находятся в списке по команде и пометке («Expired», «1 / 1»); тесты кодов этой команды больше ничего не меняют.
 
 **Прочие данные основной организации:**
 - шаблон оценки «Autotest Six Categories Template» (шесть категорий по одному навыку, у каждого своё видео) — для 71493: тест только открывает форму оценки и ничего не сохраняет;

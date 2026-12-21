@@ -41,10 +41,10 @@ function newAthlete() {
 }
 
 /** Создать join-код организации пользователей под owner (страница уже под usersOwner) */
-async function createCode(page: Page, maxUses: number = MAX_USES): Promise<string> {
+async function createCode(page: Page, maxUses: number = MAX_USES, team: string = TEAM): Promise<string> {
   const easyJoinPage = new EasyJoinPage(page);
   await easyJoinPage.goto();
-  return easyJoinPage.createJoinCode({ team: TEAM, maxUses });
+  return easyJoinPage.createJoinCode({ team, maxUses });
 }
 
 /**
@@ -345,6 +345,196 @@ test.describe('Owner Parent Activation from Sign Up', () => {
       try {
         if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
         if (registered) await deactivateCreatedUser(browser, baseURL, parentEmail);
+      } finally {
+        if (code) await new EasyJoinPage(page).removeJoinCode(code);
+      }
+    }
+  });
+});
+
+/**
+ * Валидация регистрации по join-коду и состояния кода. Группа создаёт свои коды команды «Join Codes» (лимит 8, чтобы код
+ * находился по счётчику «0 / 8» при параллельных группах) и удаляет их; постоянные просроченный и исчерпанный коды создаёт
+ * bootstrap (STAND.joinCodes). Текст отказа в приложении один на все причины — «Invalid or expired join code.»; в кейсах
+ * 71081–71083 ждут отдельную причину (TODO ниже).
+ */
+test.describe('Owner Sign Up Join Code Validation', () => {
+  test.describe.configure({ mode: 'serial' });
+  test.setTimeout(TIMEOUTS.long * 6);
+
+  const JOIN_CODES_TEAM = STAND.teams.joinCodes;
+  const CODE_ERROR = 'Invalid or expired join code.';
+
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs('usersOwner');
+  });
+
+  /** Регистрация атлета с кодом, который приложение должно отклонить: сообщение у поля кода, пользователь не создан */
+  async function expectCodeRejected(browser: Browser, baseURL: string | undefined, code: string): Promise<void> {
+    const context = await browser.newContext({ baseURL });
+    try {
+      const tab = await context.newPage();
+      const signUpPage = new SignUpPage(tab);
+      await signUpPage.goto();
+      await signUpPage.fillAthleteRegistration({ joinCode: code, ...newAthlete() });
+      await signUpPage.acceptTerms();
+      await signUpPage.submitRegistration();
+      await expect(signUpPage.getMessage(CODE_ERROR), 'The code should be rejected').toBeVisible({ timeout: TIMEOUTS.long });
+      await expect(signUpPage.joinCodeInput).toHaveAttribute('aria-invalid', 'true');
+      await expect(tab, 'Registration must not pass').toHaveURL(/sign-up/);
+    } finally {
+      await context.close();
+    }
+  }
+
+  async function findPermanentCode(page: Page, marker: string): Promise<string> {
+    const easyJoinPage = new EasyJoinPage(page);
+    await easyJoinPage.goto();
+    const code = await easyJoinPage.findCode(JOIN_CODES_TEAM, marker);
+    expect(code, `Permanent code «${marker}» of the team ${JOIN_CODES_TEAM} should exist (created by tests/setup)`).not.toBeNull();
+    return code as string;
+  }
+
+  /**
+   * 71081 Просроченный код: регистрация отклонена. Код постоянный (bootstrap, дата окончания в прошлом).
+   * TODO(71081): в приложении общий текст «Invalid or expired join code.», кейс ждёт причину «This code has expired».
+   */
+  test('registration with an expired join code is rejected', async ({ page, browser, baseURL }) => {
+    await allure.allureId('71081');
+    await expectCodeRejected(browser, baseURL, await findPermanentCode(page, 'Expired'));
+  });
+
+  /**
+   * 71083 Исчерпанный код: регистрация отклонена. Код постоянный (bootstrap: лимит 1, использован Joined Code Athlete).
+   * TODO(71083): общий текст «Invalid or expired join code.», кейс ждёт причину «This code fully used».
+   */
+  test('registration with a fully used join code is rejected', async ({ page, browser, baseURL }) => {
+    await allure.allureId('71083');
+    await expectCodeRejected(browser, baseURL, await findPermanentCode(page, '1 / 1'));
+  });
+
+  /**
+   * 71082 Неактивный код: удалённый код считается неактивным и в списке не виден — регистрация по нему отклонена.
+   * TODO(71082): общий текст «Invalid or expired join code.», кейс ждёт причину «This code inactive».
+   */
+  test('registration with a deleted (inactive) join code is rejected', async ({ page, browser, baseURL }) => {
+    await allure.allureId('71082');
+    const easyJoinPage = new EasyJoinPage(page);
+    await easyJoinPage.goto();
+    const code = await easyJoinPage.createJoinCode({ team: JOIN_CODES_TEAM, maxUses: 8 });
+    await easyJoinPage.deleteJoinCode(code);
+    await expectCodeRejected(browser, baseURL, code);
+  });
+
+  /**
+   * 71046 Валидация email: невалидный email атлета, затем невалидный email родителя → поле подсвечено, регистрация не проходит.
+   * TODO(71046): email атлета — «Invalid email» (сырое сообщение валидатора), проверяем aria-invalid; parent email блокирует встроенная проверка браузера (type=email).
+   */
+  test('invalid athlete and parent emails are rejected on registration', async ({ page, browser, baseURL }) => {
+    await allure.allureId('71046');
+    let code = '';
+    try {
+      code = await createCode(page, 8, JOIN_CODES_TEAM);
+      const context = await browser.newContext({ baseURL });
+      try {
+        const tab = await context.newPage();
+        const signUpPage = new SignUpPage(tab);
+        await signUpPage.goto();
+        await signUpPage.fillAthleteRegistration({ joinCode: code, ...newAthlete(), email: 'user@' });
+        await signUpPage.acceptTerms();
+        await signUpPage.submitRegistration();
+        await expect(signUpPage.emailInput, 'Invalid athlete email should be flagged').toHaveAttribute('aria-invalid', 'true');
+
+        await signUpPage.emailInput.fill(tempEmail('athlete'));
+        await signUpPage.parentEmailInput.fill('parent@');
+        await signUpPage.submitRegistration();
+        // Поле Parent email — type=email: невалидное значение блокирует отправку встроенной проверкой браузера (aria-invalid не ставится)
+        await expect
+          .poll(() => signUpPage.parentEmailInput.evaluate((input) => (input as HTMLInputElement).validity.valid), { message: 'Invalid parent email should block the form' })
+          .toBe(false);
+        await expect(tab, 'Registration must not pass').toHaveURL(/sign-up/);
+      } finally {
+        await context.close();
+      }
+    } finally {
+      if (code) await new EasyJoinPage(page).removeJoinCode(code);
+    }
+  });
+
+  /**
+   * 71048 Пароль валидация: короче 8 символов → поле Password подсвечено; пароль и подтверждение разные → Confirm password.
+   * TODO(71048): тексты в приложении «String must contain at least 8 character(s)» и «Invalid input» — проверяем aria-invalid.
+   */
+  test('short password and mismatching confirmation are rejected on registration', async ({ page, browser, baseURL }) => {
+    await allure.allureId('71048');
+    let code = '';
+    try {
+      code = await createCode(page, 8, JOIN_CODES_TEAM);
+      const context = await browser.newContext({ baseURL });
+      try {
+        const tab = await context.newPage();
+        const signUpPage = new SignUpPage(tab);
+        await signUpPage.goto();
+        const athlete = newAthlete();
+        const shortPassword = athlete.password.slice(0, 5); // короче 8 символов
+        await signUpPage.fillAthleteRegistration({ joinCode: code, ...athlete, password: shortPassword });
+        await signUpPage.acceptTerms();
+        await signUpPage.submitRegistration();
+        await expect(signUpPage.passwordInput, 'Password shorter than 8 characters should be flagged').toHaveAttribute('aria-invalid', 'true');
+
+        await signUpPage.passwordInput.fill(athlete.password);
+        await signUpPage.confirmPasswordInput.fill(athlete.password.slice(1)); // на символ короче: не совпадает
+        await signUpPage.submitRegistration();
+        await expect(signUpPage.confirmPasswordInput, 'Mismatching confirmation should be flagged').toHaveAttribute('aria-invalid', 'true');
+        await expect(tab, 'Registration must not pass').toHaveURL(/sign-up/);
+      } finally {
+        await context.close();
+      }
+    } finally {
+      if (code) await new EasyJoinPage(page).removeJoinCode(code);
+    }
+  });
+
+  /**
+   * 71013 Регистрация Coach по join-коду
+   * [step 1] Роль Coach → полей Parent email, Graduation year, Position нет; [step 2-4] валидные данные без условий → ошибка Terms
+   * TODO(71013): ошибка условий в приложении — сырое сообщение валидатора «Invalid literal value, expected true»; у coach нет поля Gender.
+   * [step 5-7] принять условия, зарегистрироваться → пользователь вошёл с ролью coach (дашборд coach). Coach неудаляем — деактивируется в finally.
+   */
+  test('coach registers by a join code', async ({ page, browser, baseURL }) => {
+    await allure.allureId('71013');
+    const coach = newAthlete();
+    let code = '';
+    let registered = false;
+    try {
+      code = await createCode(page, 8, JOIN_CODES_TEAM);
+      const context = await browser.newContext({ baseURL });
+      try {
+        const tab = await context.newPage();
+        const signUpPage = new SignUpPage(tab);
+        await signUpPage.goto();
+        await signUpPage.joinCodeInput.fill(code);
+        await signUpPage.selectRole('Coach');
+        await expect(signUpPage.roleSelect, 'Role Coach should be selected').toHaveValue('Coach');
+        for (const hidden of [signUpPage.parentEmailInput, signUpPage.graduationYearInput, signUpPage.positionSelect]) {
+          await expect(hidden, 'Fields for athletes only must disappear').toBeHidden();
+        }
+
+        await signUpPage.fillPersonalInfo({ firstName: coach.firstName, lastName: coach.lastName, email: coach.email, password: coach.password, confirmPassword: coach.password });
+        await signUpPage.submitRegistration();
+        await expect(signUpPage.getMessage('Invalid literal value, expected true'), 'Terms must be accepted').toBeVisible();
+        await expect(tab, 'Registration must not pass without Terms').toHaveURL(/sign-up/);
+
+        await signUpPage.acceptTerms();
+        await signUpPage.submitRegistration();
+        registered = true;
+        await expect(new HomePage(tab).coachWelcomeHeading, 'Registered coach should land on the coach dashboard').toBeVisible({ timeout: TIMEOUTS.long * 2 });
+      } finally {
+        await context.close();
+      }
+    } finally {
+      try {
+        if (registered) await deactivateCreatedUser(browser, baseURL, coach.email);
       } finally {
         if (code) await new EasyJoinPage(page).removeJoinCode(code);
       }
