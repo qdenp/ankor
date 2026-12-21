@@ -64,6 +64,31 @@ for (const rule of RULES) {
   }
 }
 
+// Постоянные данные стенда из tests/config.ts должны быть описаны в docs/stand-bootstrap.md (AGENTS.md §5):
+// по документу поднимают новый стенд и переезжают на свежие организации. Проверяются ключи аккаунтов PEOPLE,
+// команды STAND.teams, имена организаций и планов.
+function block(text, start) {
+  const from = text.indexOf(start);
+  if (from < 0) throw new Error(`lint: в tests/config.ts не найден блок ${start}`);
+  const end = text.indexOf('\n};', from);
+  const endNested = text.indexOf('\n  },', from);
+  return text.slice(from, start.endsWith('{') && endNested > 0 && endNested < end ? endNested : end);
+}
+const config = readFileSync('tests/config.ts', 'utf-8').replace(/\r\n/g, '\n');
+const doc = readFileSync('docs/stand-bootstrap.md', 'utf-8');
+const standData = [
+  ...[...config.matchAll(/person\('([a-z0-9-]+)'/g)].map((m) => ['аккаунт', m[1]]),
+  ...[...block(config, 'teams: {').matchAll(/: '([^']+)'/g)].map((m) => ['команда', m[1]]),
+  ...[...block(config, 'export const ORGANIZATIONS').matchAll(/name: '([^']+)'/g)].map((m) => ['организация', m[1]]),
+  ...[...block(config, 'export const PLANS').matchAll(/name: '([^']+)'/g)].map((m) => ['план', m[1]]),
+];
+for (const [kind, value] of standData) {
+  if (!doc.includes(value)) {
+    problems++;
+    console.error(`docs/stand-bootstrap.md: нет записи про ${kind} «${value}» из tests/config.ts — добавить в документ (AGENTS.md §5, чек-лист D7)`);
+  }
+}
+
 if (problems) {
   console.error(`\n${problems} problem(s)`);
   process.exit(1);
