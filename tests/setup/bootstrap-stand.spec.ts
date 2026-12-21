@@ -340,6 +340,11 @@ test.describe('Bootstrap test stand', () => {
     await ensurePlan(page, PLANS.ownerDuplicateSource.name);
   });
 
+  test('plan of the coach for the duplicate test', async ({ page }) => {
+    await signIn(page, PEOPLE.coach.email, PASSWORD);
+    await ensurePlan(page, PLANS.coachDuplicateSource.name);
+  });
+
   test('Prebuilt plan of the sysadmin', async ({ page }) => {
     // Prebuilt-планы общие для организаций одного вида спорта: план один на стенд
     const plan = PLANS.prebuilt;

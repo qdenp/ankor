@@ -310,6 +310,8 @@ export const PLANS = {
    * тестов (группы идут на разных воркерах). Копии «<имя> (copy)» неудаляемы и копятся по одной за прогон
    */
   ownerDuplicateSource: { name: 'Owner Duplicate Source Plan' },
+  /** План coach, который дублирует coach/13 (72628): свой постоянный план, а не план из хранилища соседней группы (группы идут на разных воркерах) */
+  coachDuplicateSource: { name: 'Coach Duplicate Source Plan' },
   /** План owner организации пользователей: в него тест 71830 приглашает свежего коуча */
   usersInvited: { name: 'Users Invited Plan', invitee: PEOPLE.usersAthlete.name },
   /**
