@@ -2,11 +2,12 @@ import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { SignInPage } from '../../pages/sign-in-page';
 import { HomePage } from '../../pages/home-page';
+import { OrgSignUpPage } from '../../pages/org-signup-page';
 import { ForgotPasswordPage } from '../../pages/forgot-password-page';
 import { ResetPasswordPage } from '../../pages/reset-password-page';
 import { findLink, waitForEmail } from '../../helpers/mailbox';
 import { setUserPassword } from '../../helpers/set-user-password';
-import { CREDENTIALS, PAGES, PEOPLE, TIMEOUTS, sharedTestPassword } from '../../config';
+import { CREDENTIALS, PAGES, PEOPLE, STAND, TIMEOUTS, sharedTestPassword, tempEmail } from '../../config';
 
 /**
  * 01 — Тесты страницы входа (Sign In)
@@ -197,5 +198,115 @@ test.describe('Sign In', () => {
 
     // Проверяем, что перенаправило на страницу создания организации
     await expect(page).toHaveURL(/org-signup/i);
+  });
+});
+
+/**
+ * Валидация регистрации организации (/org-signup): шаг Admin Info. Ни один тест не создаёт организацию:
+ * каждая регистрация создаёт неудаляемые организацию и админа (AGENTS §9), поэтому доходим максимум до ответа сервера
+ * на уже занятый email.
+ */
+test.describe('Organization Sign Up validation', () => {
+  const VALID_PHONE = '5551234567';
+
+  function adminInfo(overrides: Partial<{ email: string; phone: string; password: string; confirmPassword: string }> = {}) {
+    const password = sharedTestPassword();
+    return { firstName: 'Org', lastName: 'Validation', email: tempEmail('org-admin'), phone: VALID_PHONE, password, confirmPassword: password, ...overrides };
+  }
+
+  /**
+   * 70930 Невалидный формат email (шаг Admin Info)
+   * Для user@, user@ddd., user.USER: переход блокируется, поле Email подсвечено ошибкой.
+   * TODO(70930): текст в приложении «Invalid email», в кейсе «Please enter a valid email address.» — проверяем текст приложения.
+   */
+  test('invalid admin email is rejected on the Admin Info step', async ({ page }) => {
+    await allure.allureId('70930');
+    const orgSignUp = new OrgSignUpPage(page);
+    await orgSignUp.goto();
+
+    for (const email of ['user@', 'user@ddd.', 'user.USER']) {
+      await orgSignUp.fillAdminInfo(adminInfo({ email }));
+      await orgSignUp.nextButton.click();
+      await expect(orgSignUp.adminEmailInput, `${email} should be rejected`).toHaveAttribute('aria-invalid', 'true');
+      await expect(orgSignUp.getMessage('Invalid email')).toBeVisible();
+      await expect(orgSignUp.organizationNameInput, 'The next step must stay closed').toBeHidden();
+    }
+  });
+
+  /**
+   * 70932 Пароль валидация
+   * Пароль короче 8 символов → ошибка; пароль и подтверждение не совпадают → поле Confirm password подсвечено.
+   * TODO(70932): тексты в приложении «String must contain at least 8 character(s)» и «Invalid input», в кейсе «Password must be
+   * at least 8 characters long.» и «Passwords do not match.» — проверяем aria-invalid и тексты приложения.
+   */
+  test('short password and mismatching confirmation are rejected on the Admin Info step', async ({ page }) => {
+    await allure.allureId('70932');
+    const shortPassword = sharedTestPassword().slice(0, 5); // короче 8 символов
+    const orgSignUp = new OrgSignUpPage(page);
+    await orgSignUp.goto();
+
+    await orgSignUp.fillAdminInfo(adminInfo({ password: shortPassword, confirmPassword: shortPassword }));
+    await orgSignUp.nextButton.click();
+    await expect(orgSignUp.passwordInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(orgSignUp.getMessage('String must contain at least 8 character(s)')).toBeVisible();
+    await expect(orgSignUp.organizationNameInput, 'The next step must stay closed').toBeHidden();
+
+    await orgSignUp.fillAdminInfo(adminInfo({ confirmPassword: sharedTestPassword().slice(1) })); // на символ короче основного: не совпадает
+    await orgSignUp.nextButton.click();
+    await expect(orgSignUp.confirmPasswordInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(orgSignUp.getMessage('Invalid input')).toBeVisible();
+    await expect(orgSignUp.organizationNameInput, 'The next step must stay closed').toBeHidden();
+  });
+
+  /**
+   * 70933 Невалидный номер телефона
+   * Буквы, меньше 7 цифр, цифры с буквами → «Please enter a valid phone number.», переход блокируется;
+   * валидный номер → переход на шаг Organization.
+   */
+  test('invalid admin phone is rejected and a valid one opens the Organization step', async ({ page }) => {
+    await allure.allureId('70933');
+    const orgSignUp = new OrgSignUpPage(page);
+    await orgSignUp.goto();
+
+    for (const phone of ['abcdefg', '12345', '123abc456']) {
+      await orgSignUp.fillAdminInfo(adminInfo({ phone }));
+      await orgSignUp.nextButton.click();
+      await expect(orgSignUp.adminPhoneInput, `${phone} should be rejected`).toHaveAttribute('aria-invalid', 'true');
+      await expect(orgSignUp.getMessage('Please enter a valid phone number.')).toBeVisible();
+      await expect(orgSignUp.organizationNameInput, 'The next step must stay closed').toBeHidden();
+    }
+
+    await orgSignUp.adminPhoneInput.fill(VALID_PHONE);
+    await orgSignUp.nextButton.click();
+    await expect(orgSignUp.organizationNameInput, 'Valid phone should open the Organization step').toBeVisible();
+  });
+
+  /**
+   * 70931 Регистрация с уже зарегистрированным email не создаёт организацию
+   * Admin Info с email существующего пользователя, шаги Organization и Teams → Create organization → отказ сервера, организация
+   * не создаётся (остаёмся на шаге, перехода в приложение нет).
+   * TODO(70931): текст в приложении «Email already registered.», в кейсе «A user with this email address has already been
+   * registered» — проверяем текст приложения.
+   */
+  test('registration with an already registered email does not create an organization', async ({ page }) => {
+    await allure.allureId('70931');
+    const orgSignUp = new OrgSignUpPage(page);
+    await orgSignUp.goto();
+
+    await orgSignUp.createOrganization({
+      adminFirstName: 'Dup',
+      adminLastName: 'Check',
+      adminEmail: CREDENTIALS.owner.email,
+      adminPhone: VALID_PHONE,
+      password: sharedTestPassword(),
+      organizationName: `Ankor Duplicate Email ${Date.now()}`,
+      sport: STAND.sport,
+      gender: STAND.orgGender,
+      teamName: 'Duplicate Email Team',
+    });
+
+    await expect(orgSignUp.getMessage('Email already registered.'), 'The server should reject the registered email').toBeVisible({ timeout: TIMEOUTS.long });
+    await expect(page, 'No organization is created: the user stays on the registration form').toHaveURL(/org-signup/);
+    await expect(orgSignUp.createOrganizationButton).toBeVisible();
   });
 });
