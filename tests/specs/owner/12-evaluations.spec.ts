@@ -355,6 +355,7 @@ test.describe('Owner Evaluation Workout', () => {
  * проверке.
  */
 test.describe('Owner Evaluation Rating Limits', () => {
+  test.describe.configure({ mode: 'serial' });
   let testStartedAt: Date;
 
   test.beforeEach(async ({ loginAs }) => {
