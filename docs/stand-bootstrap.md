@@ -56,6 +56,7 @@
 | `owner-second-org` | Second Org Owner | owner «Ankor Autotests Second» |
 | `athlete-two-orgs` | Two Orgs Athlete | athlete в основной и во второй организации |
 | `parent-two-orgs` | Two Orgs Parent | его parent, тоже в обеих организациях |
+| `forgot-password` | Forgot Password | coach основной организации для проверки восстановления пароля (70943): тест меняет ему пароль и возвращает прежний |
 
 **Прочие данные основной организации:**
 - шаблон оценки «Autotest Evaluation Template»: категория «Category1» и навыки Skill1–Skill4, у каждого своё видео;
