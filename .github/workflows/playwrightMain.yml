@@ -5,6 +5,7 @@
 # Нужные секреты (Settings → Secrets and variables → Actions), как в .env.d333afta2q6llv (docs/stand-bootstrap.md):
 #   ANKOR_MAIL_ADDRESS — тестовый ящик: все аккаунты тестов — его plus-адреса;
 #   ANKOR_TEST_PASSWORD — общий пароль тестовых аккаунтов;
+#   ANKOR_MAIL_APP_PASSWORD — пароль приложения тестового ящика (проверки писем, tests/helpers/mailbox.ts);
 #   ANKOR_SYSADMIN_EMAIL, ANKOR_SYSADMIN_PASSWORD — сисадмин (отдельный аккаунт);
 #   ALLURE_TOKEN — API-токен Allure TestOps. Без него тесты запускаются, но в TestOps ничего не уходит.
 name: E2E tests
@@ -32,6 +33,7 @@ env:
   # Тестовые пользователи: tests/config.ts читает их из окружения, файл .env в CI не нужен
   ANKOR_MAIL_ADDRESS: ${{ secrets.ANKOR_MAIL_ADDRESS }}
   ANKOR_TEST_PASSWORD: ${{ secrets.ANKOR_TEST_PASSWORD }}
+  ANKOR_MAIL_APP_PASSWORD: ${{ secrets.ANKOR_MAIL_APP_PASSWORD }}
   ANKOR_SYSADMIN_EMAIL: ${{ secrets.ANKOR_SYSADMIN_EMAIL }}
   ANKOR_SYSADMIN_PASSWORD: ${{ secrets.ANKOR_SYSADMIN_PASSWORD }}
   # Allure TestOps
