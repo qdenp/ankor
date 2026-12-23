@@ -38,10 +38,14 @@ function createClient(): ImapFlow {
   return new ImapFlow({ host: 'imap.gmail.com', port: 993, secure: true, auth: mailboxLogin(), logger: false });
 }
 
-/** Подходящие письма, новые первыми. Gmail ищет SINCE по дате, поэтому точное время проверяется по полученному письму */
+/**
+ * Подходящие письма, новые первыми. Gmail ищет SINCE по дате, поэтому точное время проверяется по полученному письму.
+ * `noop` обновляет вид ящика: сессия, открытая до прихода письма, без него ищет в старом снимке (проверено на CI, 70943)
+ */
 async function searchOnce(client: ImapFlow, query: MailQuery): Promise<MailMessage[]> {
   const lock = await client.getMailboxLock('INBOX');
   try {
+    await client.noop();
     const uids = await client.search({ to: query.to, since: query.since }, { uid: true });
     const found: MailMessage[] = [];
     for (const uid of (uids || []).slice(-10).reverse()) {
