@@ -21,6 +21,7 @@ export class CoachPage extends BasePage {
 
   // Dialog elements
   readonly newCoachHeading: Locator;
+  readonly detailsHeading: Locator;
 
   // Table rows
   readonly coachRows: Locator;
@@ -46,6 +47,7 @@ export class CoachPage extends BasePage {
 
     // Dialog elements
     this.newCoachHeading = page.getByRole('heading', { name: 'New Coach', level: 3 });
+    this.detailsHeading = page.getByRole('heading', { name: 'Coach Details' });
 
     // Table rows
     this.coachRows = page.getByRole('row');
