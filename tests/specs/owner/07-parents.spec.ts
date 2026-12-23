@@ -7,6 +7,7 @@ import { CREDENTIALS, PEOPLE, TIMEOUTS, tempEmail } from '../../config';
 import { forgetEntity, recallEntity, rememberEntity } from '../../helpers/test-data-store';
 import { deactivateCreatedUser } from '../../helpers/deactivate-user';
 import { openSession } from '../../helpers/session';
+import { USERS_ORG_SCOPE, checkParentInvalidEmail, checkParentPasswords } from '../../helpers/manual-add-validation';
 
 /**
  * 07 — Parents CRUD для Owner role.
@@ -128,71 +129,23 @@ test.describe('Owner Parent Tests', () => {
 });
 
 /**
- * Валидация формы New Parent и родитель с двумя атлетами. Кейсы называют кнопку «Next», в приложении «Create».
+ * Валидация формы New Parent (проверки — tests/helpers/manual-add-validation.ts) и родитель с двумя атлетами.
  */
 test.describe('Owner Parent Form Validation', () => {
   test.beforeEach(async ({ loginAs }) => {
     await loginAs('usersOwner');
   });
 
-  const validParent = () => ({
-    firstName: 'Validation',
-    lastName: 'Parent',
-    email: tempEmail('parent'),
-    password: CREDENTIALS.parent.password,
-    confirmPassword: CREDENTIALS.parent.password,
-  });
-
-  /**
-   * 71258 Parent check email: невалидный email → поле подсвечено, родитель не создан.
-   * TODO(71258): в кейсе текст не задан; в приложении «Invalid email» — проверяем его.
-   */
+  /** 71258 Parent check email */
   test('owner cannot add a parent with an invalid email', async ({ page }) => {
     await allure.allureId('71258');
-    const parentPage = new ParentPage(page);
-
-    // [step 1-2] Parents → New parent; валидные данные
-    await parentPage.goto();
-    await parentPage.clickNewParent();
-    await parentPage.fillParentForm({ ...validParent(), email: 'not-an-email' });
-    await parentPage.selectRelationship('Mother');
-    await parentPage.selectAthlete(PEOPLE.usersAthlete.name);
-
-    // [step 3] невалидный email → валидация
-    await parentPage.clickCreateInDialog();
-    await expect(parentPage.getMessage('Invalid email'), 'The invalid email should be reported').toBeVisible();
-    await expect(parentPage.emailInput, 'The email field should be flagged').toHaveAttribute('aria-invalid', 'true');
-    await expect(parentPage.newParentHeading, 'The form should stay open').toBeVisible();
+    await checkParentInvalidEmail(page, USERS_ORG_SCOPE);
   });
 
-  /**
-   * 71255 Пароль: короче 8 символов; пароль и подтверждение не совпадают.
-   * TODO(71255): тексты в приложении «String must contain at least 8 character(s)» и «Invalid input» (в кейсе «Password must be at least 8 characters long.» и
-   * «Passwords do not match.») — проверяем aria-invalid; тексты поправит задача по уведомлениям.
-   */
+  /** 71255 Пароль валидация (тексты — TODO в helper) */
   test('owner cannot add a parent with a short password or a mismatching confirmation', async ({ page }) => {
     await allure.allureId('71255');
-    const parentPage = new ParentPage(page);
-
-    // [step 1-2] New parent; все поля верные, кроме пароля короче 8 символов
-    const shortPassword = CREDENTIALS.parent.password.slice(0, 5); // короче 8 символов
-    await parentPage.goto();
-    await parentPage.clickNewParent();
-    await parentPage.fillParentForm({ ...validParent(), password: shortPassword, confirmPassword: shortPassword });
-    await parentPage.selectRelationship('Mother');
-    await parentPage.selectAthlete(PEOPLE.usersAthlete.name);
-
-    // [step 3] Create → поле Password подсвечено
-    await parentPage.clickCreateInDialog();
-    await expect(parentPage.passwordInput, 'A password shorter than 8 characters should be flagged').toHaveAttribute('aria-invalid', 'true');
-    await expect(parentPage.newParentHeading, 'The form should stay open').toBeVisible();
-
-    // [step 4-6] пароль 8 символов, подтверждение 9 → Confirm password подсвечено
-    await parentPage.passwordInput.fill('Valid123');
-    await parentPage.confirmPasswordInput.fill('Valid1234');
-    await parentPage.clickCreateInDialog();
-    await expect(parentPage.confirmPasswordInput, 'A mismatching confirmation should be flagged').toHaveAttribute('aria-invalid', 'true');
-    await expect(parentPage.newParentHeading, 'The form should stay open').toBeVisible();
+    await checkParentPasswords(page, USERS_ORG_SCOPE);
   });
 
   /** 71254 Родитель с двумя атлетами: обязательные поля, создание, родитель у обоих атлетов, вход родителем */
@@ -200,7 +153,13 @@ test.describe('Owner Parent Form Validation', () => {
     await allure.allureId('71254');
     test.setTimeout(TIMEOUTS.long * 8);
     const parentPage = new ParentPage(page);
-    const parent = validParent();
+    const parent = {
+      firstName: 'Validation',
+      lastName: 'Parent',
+      email: tempEmail('parent'),
+      password: CREDENTIALS.parent.password,
+      confirmPassword: CREDENTIALS.parent.password,
+    };
     let created = false;
 
     try {

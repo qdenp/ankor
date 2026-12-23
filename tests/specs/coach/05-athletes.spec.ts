@@ -5,6 +5,7 @@ import { SignInPage } from '../../pages/sign-in-page';
 import { HomePage } from '../../pages/home-page';
 import { STAND, TIMEOUTS, sharedTestPassword, tempEmail } from '../../config';
 import { deactivateCreatedUser } from '../../helpers/deactivate-user';
+import { USERS_ORG_SCOPE, checkAthleteExistingEmail, checkAthletePasswords } from '../../helpers/manual-add-validation';
 
 /**
  * 05 — Athletes для Coach. Работает в организации пользователей (loginAs('usersCoach')): созданные атлеты
@@ -92,5 +93,24 @@ test.describe('Coach Athlete Tests', () => {
     } finally {
       if (created) await deactivateCreatedUser(browser, baseURL, athlete.email);
     }
+  });
+});
+
+/** Валидация формы New Athlete (ничего не создаётся; проверки — tests/helpers/manual-add-validation.ts) */
+test.describe('Coach Athlete Form Validation', () => {
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs('usersCoach');
+  });
+
+  /** 71217 Add manual > email уже зарегистрирован */
+  test('coach cannot add an athlete with an already registered email', async ({ page }) => {
+    await allure.allureId('71217');
+    await checkAthleteExistingEmail(page, USERS_ORG_SCOPE);
+  });
+
+  /** 71218 Пароль валидация (тексты — TODO в helper) */
+  test('coach cannot add an athlete with a short password or a mismatching confirmation', async ({ page }) => {
+    await allure.allureId('71218');
+    await checkAthletePasswords(page, USERS_ORG_SCOPE);
   });
 });
