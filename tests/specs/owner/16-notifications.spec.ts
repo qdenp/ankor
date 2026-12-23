@@ -202,6 +202,7 @@ const NOTIFY_ACCOUNTS = {
   athlete: { email: PEOPLE.notifyAthlete.email, password: sharedTestPassword() },
   parent: { email: PEOPLE.notifyParent.email, password: sharedTestPassword() },
   owner: CREDENTIALS.notifyOwner,
+  coach: CREDENTIALS.notifyCoach,
 };
 
 /** Войти формой под аккаунтом в отдельном контексте (сессии ролей тестов не трогаются) */
@@ -264,7 +265,7 @@ test.describe('Owner Evaluation Notifications', () => {
 
   test.beforeAll(async ({ browser, baseURL }) => {
     test.setTimeout(TIMEOUTS.long * 10);
-    const { context, tab } = await openSession(browser, baseURL, NOTIFY_ACCOUNTS.owner);
+    const { context, tab } = await openSession(browser, baseURL, NOTIFY_ACCOUNTS.coach);
     try {
       const evaluationPage = new EvaluationPage(tab);
       await evaluationPage.goto();
@@ -306,11 +307,11 @@ test.describe('Owner Evaluation Notifications', () => {
   });
 
   /**
-   * 71826 Evaluation reports: уведомление атлету, родителю и owner
+   * 71826 Evaluation reports: уведомление атлету, родителю и owner (оценку отправил коуч)
    * [step 1] Зайти атлетом → уведомление с заголовком и сообщением; deep link открывает отчёт
    * [step 2] Зайти родителем → такое же уведомление
-   * TODO(71826): [step 3] «Зайти owner → такое же уведомление» не выполняется: owner, отправивший оценку, уведомления не получает
-   * (панель пуста); неясно, получает ли его owner, когда оценку отправил другой пользователь (coach) — уточнить у разработчиков
+   * TODO(71826): [step 3] «Зайти owner → такое же уведомление» приложение не выполняет: owner уведомления об отчёте не получает
+   * (проверено 2026-12-23: оценку отправлял коуч, панель owner пуста) — расхождение приложения и кейса, уточнить у разработчиков
    */
   test('athlete and parent see the notification about the submitted report and its deep link opens the report', async ({ browser, baseURL }) => {
     await allure.allureId('71826');

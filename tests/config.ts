@@ -111,6 +111,8 @@ export const PEOPLE = {
    * каждом прогоне, поэтому отчёты уходят в отдельную организацию и не забивают списки отчётов других тестов
    */
   notifyOwner: person('owner-notify', 'Notify Org', 'Owner'),
+  /** Coach организации уведомлений: под ним отправляется оценка группы 16-notifications (так же, как в кейсах: оценивает коуч) */
+  notifyCoach: person('coach-notify', 'Notify Org', 'Coach'),
   /** Атлет организации уведомлений: его оценивает группа 16-notifications */
   notifyAthlete: person('athlete-notify', 'Notify Org', 'Athlete'),
   /** Родитель атлета организации уведомлений */
@@ -152,6 +154,8 @@ export const CREDENTIALS = {
   usersCoach: { email: PEOPLE.usersCoach.email, password: sharedTestPassword() },
   /** Owner организации уведомлений (см. PEOPLE.notifyOwner) */
   notifyOwner: { email: PEOPLE.notifyOwner.email, password: sharedTestPassword() },
+  /** Coach организации уведомлений (см. PEOPLE.notifyCoach) */
+  notifyCoach: { email: PEOPLE.notifyCoach.email, password: sharedTestPassword() },
 };
 
 /* ======================== Stand data ======================== */
