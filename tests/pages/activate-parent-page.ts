@@ -42,6 +42,18 @@ export class ActivateParentPage extends BasePage {
     await expect(this.heading).toBeVisible({ timeout: TIMEOUTS.long });
   }
 
+  /** Заполнить форму активации, принять условия и нажать Activate account */
+  async activate(params: { firstName: string; lastName: string; password: string; phone: string; relationship: string }): Promise<void> {
+    await this.firstNameInput.fill(params.firstName);
+    await this.lastNameInput.fill(params.lastName);
+    await this.passwordInput.fill(params.password);
+    await this.confirmPasswordInput.fill(params.password);
+    await this.phoneInput.fill(params.phone);
+    await this.selectRelationship(params.relationship);
+    await this.termsCheckbox.check();
+    await this.activateButton.click();
+  }
+
   async selectRelationship(relationship: string): Promise<void> {
     await this.relationshipSelect.click();
     await this.page.getByRole('option', { name: relationship, exact: true }).click();

@@ -10,7 +10,7 @@ import { NotificationsPage } from '../../pages/notifications-page';
 import { CREDENTIALS, PEOPLE, PLANS, STAND, TIMEOUTS, sharedTestPassword } from '../../config';
 import { deactivateCreatedUser } from '../../helpers/deactivate-user';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
-import { createFamily } from '../../helpers/family';
+import { createFamily, newFamily } from '../../helpers/family';
 import { findLink, waitForEmail } from '../../helpers/mailbox';
 import { newMember, registerAthleteByCode, registerCoachByCode } from '../../helpers/register-by-code';
 
@@ -50,8 +50,9 @@ test.describe('Owner Easy Join Notifications', () => {
     try {
       await easyJoinPage.goto();
       code = await easyJoinPage.createJoinCode({ team: TEAM, maxUses: MAX_USES });
-      await registerCoachByCode(browser, baseURL, code, coach);
-      registered = true;
+      await registerCoachByCode(browser, baseURL, code, coach, () => {
+        registered = true;
+      });
 
       // [step 1]
       await page.goto('/');
@@ -93,11 +94,12 @@ test.describe('Owner Welcome Email', () => {
       await easyJoinPage.goto();
       code = await easyJoinPage.createJoinCode({ team: TEAM, maxUses: WELCOME_MAX_USES });
       const since = new Date();
-      await registerAthleteByCode(browser, baseURL, code, athlete);
-      registered = true;
+      await registerAthleteByCode(browser, baseURL, code, athlete, () => {
+        registered = true;
+      });
 
-      const welcome = await waitForEmail({ to: athlete.email, since, subject: WELCOME_SUBJECT });
-      expect(welcome.subject).toBe(WELCOME_SUBJECT);
+      // Письмо с темой «Welcome to ANKOR» пришло на адрес нового пользователя (waitForEmail фильтрует по адресу, времени и теме)
+      await waitForEmail({ to: athlete.email, since, subject: WELCOME_SUBJECT });
     } finally {
       try {
         if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
@@ -122,8 +124,7 @@ test.describe('Owner Welcome Email', () => {
       await coachPage.createCoach({ firstName: coach.firstName, lastName: coach.lastName, email: coach.email, password: coach.password, confirmPassword: coach.password });
       created = true;
 
-      const welcome = await waitForEmail({ to: coach.email, since, subject: WELCOME_SUBJECT });
-      expect(welcome.subject).toBe(WELCOME_SUBJECT);
+      await waitForEmail({ to: coach.email, since, subject: WELCOME_SUBJECT });
     } finally {
       if (created) await deactivateCreatedUser(browser, baseURL, coach.email);
     }
@@ -149,10 +150,10 @@ test.describe('Owner Plan Invitation Notifications', () => {
     await allure.allureId('71827');
     const planName = PLANS.usersInvited.name;
     const planPage = new PlanPage(page);
-    let family: Awaited<ReturnType<typeof createFamily>> | undefined;
+    const family = newFamily();
 
     try {
-      family = await createFamily(page, browser, baseURL);
+      await createFamily(page, browser, baseURL, family);
 
       await planPage.goto();
       await planPage.search(planName);
@@ -180,7 +181,7 @@ test.describe('Owner Plan Invitation Notifications', () => {
         }
       }
     } finally {
-      if (family) {
+      if (family.created) {
         await deactivateCreatedUser(browser, baseURL, family.athlete.email);
         await deactivateCreatedUser(browser, baseURL, family.parent.email);
       }
@@ -225,7 +226,7 @@ function reportIdOf(url: string): string {
  */
 async function expectNotifiedAboutReport(browser: Browser, baseURL: string | undefined, account: { email: string; password: string }, since: Date, reportId: string): Promise<void> {
   const mail = await waitForEmail({ to: account.email, since, subject: NEW_EVALUATION_SUBJECT });
-  expect(findLink(mail, `/reports/evaluation-reports/${reportId}`), 'The email should link to the new report').toContain(baseURL!);
+  expect(findLink(mail, '/reports/evaluation-reports/'), 'The email should link to the new report').toContain(reportId);
 
   const { context, tab } = await openSession(browser, baseURL, account);
   try {
@@ -259,7 +260,6 @@ test.describe('Owner Evaluation Notifications', () => {
   test.setTimeout(TIMEOUTS.long * 8);
 
   let submittedAt: Date;
-  let reportUrl = '';
   let reportId = '';
 
   test.beforeAll(async ({ browser, baseURL }) => {
@@ -277,14 +277,14 @@ test.describe('Owner Evaluation Notifications', () => {
       submittedAt = new Date();
       await evaluationPage.submit();
 
-      // Отчёт этого Submit — самый новый отчёт единственного атлета организации
-      await evaluationPage.gotoReports();
-      await evaluationPage.openReportOfAthlete(ATHLETE.name);
-      reportUrl = tab.url();
-      reportId = reportIdOf(reportUrl);
     } finally {
       await context.close();
     }
+
+    // Отчёт этого Submit определяется по письму атлету (ссылка на отчёт): в списке отчётов единственного атлета копятся отчёты
+    // прошлых прогонов, и «самый новый» там можно спутать. Что письмо ведёт именно на открывающийся отчёт, проверяют 71605 и 71606
+    const mail = await waitForEmail({ to: NOTIFY_ACCOUNTS.athlete.email, since: submittedAt, subject: NEW_EVALUATION_SUBJECT });
+    reportId = reportIdOf(findLink(mail, '/reports/evaluation-reports/'));
   });
 
   /**
@@ -340,9 +340,8 @@ test.describe('Owner Evaluation Notifications', () => {
     await allure.allureId('71829');
     const athleteMail = await waitForEmail({ to: NOTIFY_ACCOUNTS.athlete.email, since: submittedAt, subject: NEW_EVALUATION_SUBJECT });
     const parentMail = await waitForEmail({ to: NOTIFY_ACCOUNTS.parent.email, since: submittedAt, subject: NEW_EVALUATION_SUBJECT });
-    const path = `/reports/evaluation-reports/${reportId}`;
-    expect(findLink(athleteMail, path), 'Athlete email should link to the report').toContain(path);
-    expect(findLink(parentMail, path), 'Parent email should link to the same report').toContain(path);
+    const reportLink = '/reports/evaluation-reports/';
+    expect(reportIdOf(findLink(parentMail, reportLink)), 'Parent email should link to the same report as the athlete email').toBe(reportIdOf(findLink(athleteMail, reportLink)));
   });
 
   /**

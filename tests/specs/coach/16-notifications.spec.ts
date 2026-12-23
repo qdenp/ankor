@@ -40,8 +40,9 @@ test.describe('Coach Easy Join Notifications', () => {
     try {
       await easyJoinPage.goto();
       code = await easyJoinPage.createJoinCode({ team: TEAM, maxUses: MAX_USES });
-      await registerAthleteByCode(browser, baseURL, code, athlete);
-      registered = true;
+      await registerAthleteByCode(browser, baseURL, code, athlete, () => {
+        registered = true;
+      });
 
       // [step 1]
       await page.goto('/');

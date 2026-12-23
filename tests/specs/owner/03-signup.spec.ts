@@ -269,14 +269,7 @@ test.describe('Owner Parent Activation from Sign Up', () => {
         const tab = await context.newPage();
         const activatePage = new ActivateParentPage(tab);
         await activatePage.open(link);
-        await activatePage.firstNameInput.fill(ACTIVATED_PARENT.firstName);
-        await activatePage.lastNameInput.fill(ACTIVATED_PARENT.lastName);
-        await activatePage.passwordInput.fill(password);
-        await activatePage.confirmPasswordInput.fill(password);
-        await activatePage.phoneInput.fill(PARENT_PHONE);
-        await activatePage.selectRelationship(RELATIONSHIP);
-        await activatePage.termsCheckbox.check();
-        await activatePage.activateButton.click();
+        await activatePage.activate({ ...ACTIVATED_PARENT, password, phone: PARENT_PHONE, relationship: RELATIONSHIP });
         activated = true;
         await expect(new HomePage(tab).welcomeHeading, 'Activated parent should land on Home').toBeVisible({ timeout: TIMEOUTS.long * 2 });
       } finally {
