@@ -28,11 +28,11 @@
 
 | Feature | Кейсов | ✅ | ⏭️ | ❌ |
 |---|---|---|---|---|
-| Ankor - 1 version | 179 | 103 | 4 | 72 |
+| Ankor - 1 version | 179 | 104 | 4 | 71 |
 | 2 version | 52 | 6 | 0 | 46 |
 | (автоматический кейс) | 1 | 1 | 0 | 0 |
-| **Всего** | **232** | **110** | **4** | **118** |
-| ⭐ Основная регрессия | 90 | 75 | 4 | 11 |
+| **Всего** | **232** | **111** | **4** | **117** |
+| ⭐ Основная регрессия | 90 | 76 | 4 | 10 |
 
 ## Ankor - 1 version
 
@@ -153,14 +153,14 @@
 | 72065 | ⭐ Deactivate | ✅ | owner/15-manage-users.spec.ts |
 | 74184 | ⭐ Edit email | ✅ | owner/15-manage-users.spec.ts |
 
-### Notification / email (4/8)
+### Notification / email (5/8)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
 | 71824 | ⭐ Invation athlete | ✅ | coach/16-notifications.spec.ts — уведомление создателю кода (coach), deep link на профиль атлета |
 | 71825 | ⭐ Invation coach | ✅ | owner/16-notifications.spec.ts — уведомление создателю кода (owner), deep link на профиль тренера |
 | 71826 | ⭐ Evaluation reports | ❌ |  |
-| 71827 | ⭐ Shared practice plans | ❌ |  |
+| 71827 | ⭐ Shared practice plans | ✅ | owner/16-notifications.spec.ts — уведомление атлету и родителю о приглашении в план, deep link открывает план |
 | 71828 | ⭐ welcome email | ✅ | owner/16-notifications.spec.ts — welcome email после регистрации по коду и после ручного добавления |
 | 71829 | ⭐ Evaluation reports | ❌ |  |
 | 71830 | ⭐ shared plan | ✅ | owner/13-plans.spec.ts |

@@ -214,6 +214,11 @@ export class PlanPage extends BasePage {
     await this.waitForLoading();
   }
 
+  /** Заголовок открытого плана (детали плана): имя плана */
+  getPlanDetailHeading(name: string): Locator {
+    return this.page.getByRole('heading', { name, exact: true });
+  }
+
   /** Кликнуть Invite Users в деталях плана */
   async inviteUsers(): Promise<void> {
     await this.inviteUsersButton.click();
