@@ -113,10 +113,8 @@ export const PEOPLE = {
   notifyOwner: person('owner-notify', 'Notify Org', 'Owner'),
   /** Coach организации уведомлений: под ним отправляется оценка группы 16-notifications (так же, как в кейсах: оценивает коуч) */
   notifyCoach: person('coach-notify', 'Notify Org', 'Coach'),
-  /** Admin организации уведомлений: проверка, получает ли owner уведомление, когда оценку отправил Admin (71826) */
+  /** Admin организации уведомлений: из ролей персонала уведомление об отправленной оценке получает он, а не owner (71826) */
   notifyAdmin: person('admin-notify', 'Notify Org', 'Admin'),
-  /** Второй owner организации уведомлений: проверка, получает ли первый owner уведомление, когда оценку отправил другой owner (71826) */
-  notifyOwnerTwo: person('owner-notify-2', 'Notify Org', 'Owner Two'),
   /** Атлет организации уведомлений: его оценивает группа 16-notifications */
   notifyAthlete: person('athlete-notify', 'Notify Org', 'Athlete'),
   /** Родитель атлета организации уведомлений */
@@ -160,9 +158,8 @@ export const CREDENTIALS = {
   notifyOwner: { email: PEOPLE.notifyOwner.email, password: sharedTestPassword() },
   /** Coach организации уведомлений (см. PEOPLE.notifyCoach) */
   notifyCoach: { email: PEOPLE.notifyCoach.email, password: sharedTestPassword() },
-  /** Admin и второй owner организации уведомлений (см. PEOPLE.notifyAdmin, PEOPLE.notifyOwnerTwo) */
+  /** Admin организации уведомлений (см. PEOPLE.notifyAdmin) */
   notifyAdmin: { email: PEOPLE.notifyAdmin.email, password: sharedTestPassword() },
-  notifyOwnerTwo: { email: PEOPLE.notifyOwnerTwo.email, password: sharedTestPassword() },
 };
 
 /* ======================== Stand data ======================== */
