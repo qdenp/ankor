@@ -89,6 +89,26 @@ for (const [kind, value] of standData) {
   }
 }
 
+
+// Расхождения кейсов с продуктом (AGENTS.md §6): маркер РАСХОЖДЕНИЕ(<номер>) в тесте должен быть описан в PLAN.md,
+// в разделе «Расхождения кейсов с продуктом» — иначе его не найдут те, кто читает обзор покрытия
+function listFiles(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? listFiles(path) : [path];
+  });
+}
+const planText = readFileSync('PLAN.md', 'utf-8');
+const divergenceSection = planText.slice(planText.indexOf('## Расхождения кейсов с продуктом'));
+for (const file of listFiles('tests/specs').filter((name) => name.endsWith('.ts'))) {
+  for (const match of readFileSync(file, 'utf-8').matchAll(/РАСХОЖДЕНИЕ\((\d+)\)/g)) {
+    if (!divergenceSection.includes(`| ${match[1]} |`)) {
+      problems++;
+      console.error(`${relative('.', file)}: РАСХОЖДЕНИЕ(${match[1]}) не описано в PLAN.md, раздел «Расхождения кейсов с продуктом» (AGENTS.md §6)`);
+    }
+  }
+}
+
 // Имена данных стенда не должны быть началом друг друга: поиск и выбор опций в интерфейсе идут по подстроке (AGENTS §5)
 const standNames = standData.filter(([kind]) => kind === 'команда' || kind === 'план');
 for (const [kindA, a] of standNames) {

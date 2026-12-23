@@ -37,7 +37,7 @@ test.describe('Owner Easy Join Notifications', () => {
    * [precondition] Owner создаёт Easy Join Code, по коду регистрируется тренер
    * [step 1] Зайти тем, кто создал код → уведомление «New member joined [Team]»,
    *   «[Coach name] joined [Team] using your Easy Join code»; deep link открывает профиль нового участника
-   * TODO(71825): кейс обещает профиль на странице Athletes; для тренера приложение открывает профиль на странице Coaches
+   * РАСХОЖДЕНИЕ(71825): кейс обещает профиль на странице Athletes; для тренера приложение открывает профиль на странице Coaches
    */
   test('owner is notified that a coach joined by his Easy Join code', async ({ page, browser, baseURL }) => {
     await allure.allureId('71825');
@@ -301,7 +301,7 @@ test.describe('Owner Evaluation Notifications', () => {
    * 71826 Evaluation reports: уведомление атлету, родителю и админу организации (оценку отправил коуч)
    * [step 1] Зайти атлетом → уведомление с заголовком и сообщением; deep link открывает отчёт
    * [step 2] Зайти родителем → такое же уведомление; [step 3] Зайти админом → такое же уведомление
-   * TODO(71826): в кейсе шаг 3 — «Зайти оунером», но приложение уведомляет роль Admin, а Owner нет (проверено 2026-12-23: оценки отправляли
+   * РАСХОЖДЕНИЕ(71826): в кейсе шаг 3 — «Зайти оунером», но приложение уведомляет роль Admin, а Owner нет (проверено 2026-12-23: оценки отправляли
    * коуч, второй owner и Admin — первый и второй owner и coach уведомлений не получили, Admin получил все). Текст кейса уточнить
    */
     test('athlete, parent and organization admin see the notification about the submitted report and its deep link opens the report', async ({ browser, baseURL }) => {
