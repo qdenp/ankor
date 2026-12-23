@@ -26,6 +26,11 @@ export class NotificationsPage extends BasePage {
     return this.page.getByRole('menuitem').filter({ hasText: text });
   }
 
+  /** Уведомление, чей deep link ведёт на адрес с этой частью пути (у каждого отчёта, плана, профиля свой адрес — так находится именно «своё» уведомление) */
+  getNotificationLinkingTo(pathPart: string): Locator {
+    return this.page.locator(`[role="menuitem"][href*="${pathPart}"]`);
+  }
+
   /** Открыть панель уведомлений кликом по колокольчику */
   async open(): Promise<void> {
     await expect(this.bellButton).toBeVisible({ timeout: TIMEOUTS.long });
@@ -33,9 +38,8 @@ export class NotificationsPage extends BasePage {
     await expect(this.panelHeading).toBeVisible();
   }
 
-  /** Открыть панель и дождаться уведомления с текстом: оно приходит не мгновенно, панель обновляется при открытии */
-  async openAndFind(text: string): Promise<Locator> {
-    const notification = this.getNotification(text);
+  /** Открыть панель и дождаться уведомления: оно приходит не мгновенно, панель обновляется при открытии страницы */
+  async openAndFind(notification: Locator): Promise<Locator> {
     await expect(async () => {
       await this.page.reload();
       await this.waitForLoading();

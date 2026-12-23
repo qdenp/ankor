@@ -1,15 +1,17 @@
 import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
+import { EvaluationPage } from '../../pages/evaluation-page';
 import { HomePage } from '../../pages/home-page';
 import { PlanPage } from '../../pages/plan-page';
 import { SignInPage } from '../../pages/sign-in-page';
 import { CoachPage } from '../../pages/coach-page';
 import { EasyJoinPage } from '../../pages/easy-join-page';
 import { NotificationsPage } from '../../pages/notifications-page';
-import { PEOPLE, PLANS, STAND, TIMEOUTS } from '../../config';
+import { CREDENTIALS, PEOPLE, PLANS, STAND, TIMEOUTS, sharedTestPassword } from '../../config';
 import { deactivateCreatedUser } from '../../helpers/deactivate-user';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { createFamily } from '../../helpers/family';
-import { waitForEmail } from '../../helpers/mailbox';
+import { findLink, waitForEmail } from '../../helpers/mailbox';
 import { newMember, registerAthleteByCode, registerCoachByCode } from '../../helpers/register-by-code';
 
 /**
@@ -53,7 +55,7 @@ test.describe('Owner Easy Join Notifications', () => {
 
       // [step 1]
       await page.goto('/');
-      const notification = await notificationsPage.openAndFind(`${coach.firstName} ${coach.lastName} joined ${TEAM} using your Easy Join code`);
+      const notification = await notificationsPage.openAndFind(notificationsPage.getNotification(`${coach.firstName} ${coach.lastName} joined ${TEAM} using your Easy Join code`));
       await expect(notification, 'Notification title').toContainText(`New member joined ${TEAM}`);
 
       // Deep link: профиль нового участника
@@ -167,7 +169,7 @@ test.describe('Owner Plan Invitation Notifications', () => {
           await signInPage.login(account.email, account.password);
           await expect(new HomePage(tab).navHome, `The ${role} should be signed in`).toBeVisible({ timeout: TIMEOUTS.long * 2 });
           const notificationsPage = new NotificationsPage(tab);
-          const notification = await notificationsPage.openAndFind(text);
+          const notification = await notificationsPage.openAndFind(notificationsPage.getNotification(text));
           await expect(notification, `Notification title for the ${role}`).toContainText("You've been invited to a practice plan");
 
           // Deep link: открывает план
@@ -183,5 +185,180 @@ test.describe('Owner Plan Invitation Notifications', () => {
         await deactivateCreatedUser(browser, baseURL, family.parent.email);
       }
     }
+  });
+});
+
+/**
+ * Оценка и Submit — один раз на группу (`beforeAll`), а не в каждом тесте: Submit неудаляем и копится на каждом прогоне, поэтому
+ * все роли получателей проверяются тестами по одному отчёту (AGENTS §9). Организация уведомлений, owner `notifyOwner`.
+ * Без ретраев: ретрай serial-группы повторил бы Submit.
+ */
+const NOTIFY_TEAM = STAND.teams.notify;
+const TEMPLATE_NAME = STAND.evaluationTemplate.name;
+const NEW_EVALUATION_SUBJECT = 'New evaluation available';
+const ATHLETE = PEOPLE.notifyAthlete;
+const NOTIFY_ACCOUNTS = {
+  athlete: { email: PEOPLE.notifyAthlete.email, password: sharedTestPassword() },
+  parent: { email: PEOPLE.notifyParent.email, password: sharedTestPassword() },
+  owner: CREDENTIALS.notifyOwner,
+};
+
+/** Войти формой под аккаунтом в отдельном контексте (сессии ролей тестов не трогаются) */
+async function openSession(browser: Browser, baseURL: string | undefined, account: { email: string; password: string }): Promise<{ context: BrowserContext; tab: Page }> {
+  const context = await browser.newContext({ baseURL });
+  const tab = await context.newPage();
+  const signInPage = new SignInPage(tab);
+  await signInPage.goto();
+  await signInPage.login(account.email, account.password);
+  await expect(new HomePage(tab).navHome, 'The user should be signed in').toBeVisible({ timeout: TIMEOUTS.long * 2 });
+  return { context, tab };
+}
+
+/** Id отчёта в адресе `/reports/evaluation-reports/<id>`: по нему находится именно уведомление этого Submit (уведомления прошлых прогонов копятся) */
+function reportIdOf(url: string): string {
+  return new URL(url).pathname.split('/').pop() ?? '';
+}
+
+/**
+ * Получатель оценки (атлет или родитель) видит уведомление об этом отчёте — заголовок «New evaluation available for <атлет>»,
+ * сообщение «<кто> submitted a new evaluation - <шаблон> - for <атлет>, on <дата>» — и получает письмо со ссылкой на отчёт
+ */
+async function expectNotifiedAboutReport(browser: Browser, baseURL: string | undefined, account: { email: string; password: string }, since: Date, reportId: string): Promise<void> {
+  const mail = await waitForEmail({ to: account.email, since, subject: NEW_EVALUATION_SUBJECT });
+  expect(findLink(mail, `/reports/evaluation-reports/${reportId}`), 'The email should link to the new report').toContain(baseURL!);
+
+  const { context, tab } = await openSession(browser, baseURL, account);
+  try {
+    const notificationsPage = new NotificationsPage(tab);
+    const notification = await notificationsPage.openAndFind(notificationsPage.getNotificationLinkingTo(reportId));
+    await expect(notification, 'Notification title').toContainText(`New evaluation available for ${ATHLETE.name}`);
+    await expect(notification, 'Notification message').toContainText(`submitted a new evaluation - ${TEMPLATE_NAME} - for ${ATHLETE.name}`);
+  } finally {
+    await context.close();
+  }
+}
+
+/** Залогиненный получатель переходит по ссылке из письма: сразу открывается отчёт, а не список Evaluation Reports */
+async function expectEmailLinkOpensReport(browser: Browser, baseURL: string | undefined, account: { email: string; password: string }, since: Date, reportId: string): Promise<void> {
+  const mail = await waitForEmail({ to: account.email, since, subject: NEW_EVALUATION_SUBJECT });
+  const link = findLink(mail, `/reports/evaluation-reports/${reportId}`);
+  const { context, tab } = await openSession(browser, baseURL, account);
+  try {
+    await tab.goto(link);
+    const evaluationPage = new EvaluationPage(tab);
+    await expect(evaluationPage.reportContent, 'The report should open directly').toContainText(TEMPLATE_NAME, { timeout: TIMEOUTS.long });
+    await expect(evaluationPage.getReportDetailAthlete(ATHLETE.name)).toBeVisible();
+    await expect(tab).toHaveURL(new RegExp(`/reports/evaluation-reports/${reportId}`));
+  } finally {
+    await context.close();
+  }
+}
+
+test.describe('Owner Evaluation Notifications', () => {
+  test.describe.configure({ mode: 'serial', retries: 0 });
+  test.setTimeout(TIMEOUTS.long * 8);
+
+  let submittedAt: Date;
+  let reportUrl = '';
+  let reportId = '';
+
+  test.beforeAll(async ({ browser, baseURL }) => {
+    test.setTimeout(TIMEOUTS.long * 10);
+    const { context, tab } = await openSession(browser, baseURL, NOTIFY_ACCOUNTS.owner);
+    try {
+      const evaluationPage = new EvaluationPage(tab);
+      await evaluationPage.goto();
+      await evaluationPage.clickNewEvaluation();
+      await evaluationPage.selectScorecardTemplate(TEMPLATE_NAME);
+      await evaluationPage.selectTeam(NOTIFY_TEAM);
+      await evaluationPage.addSkill(STAND.evaluationTemplate.skills[0]);
+      await evaluationPage.rateCategory(4);
+      await evaluationPage.waitForSubmitEnabled();
+      submittedAt = new Date();
+      await evaluationPage.submit();
+
+      // Отчёт этого Submit — самый новый отчёт единственного атлета организации
+      await evaluationPage.gotoReports();
+      await evaluationPage.openReportOfAthlete(ATHLETE.name);
+      reportUrl = tab.url();
+      reportId = reportIdOf(reportUrl);
+    } finally {
+      await context.close();
+    }
+  });
+
+  /**
+   * 71564 После submit атлет получает notification и email
+   * [step 1] Submit evaluation (beforeAll) → [step 2] in-app уведомление и email атлета со ссылкой на отчёт
+   */
+  test('athlete gets a notification and an email after the evaluation is submitted', async ({ browser, baseURL }) => {
+    await allure.allureId('71564');
+    await expectNotifiedAboutReport(browser, baseURL, NOTIFY_ACCOUNTS.athlete, submittedAt, reportId);
+  });
+
+  /**
+   * 71565 После submit родитель атлета получает notification и email
+   * [step 1] Submit evaluation (beforeAll) → [step 2] in-app уведомление и email родителя со ссылкой на отчёт
+   */
+  test('parent gets a notification and an email after the evaluation of his athlete is submitted', async ({ browser, baseURL }) => {
+    await allure.allureId('71565');
+    await expectNotifiedAboutReport(browser, baseURL, NOTIFY_ACCOUNTS.parent, submittedAt, reportId);
+  });
+
+  /**
+   * 71826 Evaluation reports: уведомление атлету, родителю и owner
+   * [step 1] Зайти атлетом → уведомление с заголовком и сообщением; deep link открывает отчёт
+   * [step 2] Зайти родителем → такое же уведомление
+   * TODO(71826): [step 3] «Зайти owner → такое же уведомление» не выполняется: owner, отправивший оценку, уведомления не получает
+   * (панель пуста); неясно, получает ли его owner, когда оценку отправил другой пользователь (coach) — уточнить у разработчиков
+   */
+  test('athlete and parent see the notification about the submitted report and its deep link opens the report', async ({ browser, baseURL }) => {
+    await allure.allureId('71826');
+    for (const role of ['athlete', 'parent'] as const) {
+      const { context, tab } = await openSession(browser, baseURL, NOTIFY_ACCOUNTS[role]);
+      try {
+        const notificationsPage = new NotificationsPage(tab);
+        const notification = await notificationsPage.openAndFind(notificationsPage.getNotificationLinkingTo(reportId));
+        await expect(notification, `Notification title for the ${role}`).toContainText(`New evaluation available for ${ATHLETE.name}`);
+        await expect(notification, `Notification message for the ${role}`).toContainText(`submitted a new evaluation - ${TEMPLATE_NAME} - for ${ATHLETE.name}`);
+
+        await notification.click();
+        const evaluationPage = new EvaluationPage(tab);
+        await expect(tab, `The deep link should open the report for the ${role}`).toHaveURL(new RegExp(`/reports/evaluation-reports/${reportId}`));
+        await expect(evaluationPage.reportContent).toContainText(TEMPLATE_NAME, { timeout: TIMEOUTS.long });
+        await expect(evaluationPage.getReportDetailAthlete(ATHLETE.name)).toBeVisible();
+      } finally {
+        await context.close();
+      }
+    }
+  });
+
+  /**
+   * 71829 Evaluation reports (письмо): когда оценил coach/admin, атлету и привязанному родителю приходит письмо со ссылкой на один отчёт
+   */
+  test('athlete and his parent get the same report link by email', async () => {
+    await allure.allureId('71829');
+    const athleteMail = await waitForEmail({ to: NOTIFY_ACCOUNTS.athlete.email, since: submittedAt, subject: NEW_EVALUATION_SUBJECT });
+    const parentMail = await waitForEmail({ to: NOTIFY_ACCOUNTS.parent.email, since: submittedAt, subject: NEW_EVALUATION_SUBJECT });
+    const path = `/reports/evaluation-reports/${reportId}`;
+    expect(findLink(athleteMail, path), 'Athlete email should link to the report').toContain(path);
+    expect(findLink(parentMail, path), 'Parent email should link to the same report').toContain(path);
+  });
+
+  /**
+   * 71605 Переход по deep-link из письма открывает отчёт напрямую (атлет)
+   * [step 1] Быть залогиненным атлетом → [step 2] перейти по ссылке из письма → сразу открывается нужный отчёт, а не список Evaluation Reports
+   */
+  test('athlete opens the report directly by the link from the email', async ({ browser, baseURL }) => {
+    await allure.allureId('71605');
+    await expectEmailLinkOpensReport(browser, baseURL, NOTIFY_ACCOUNTS.athlete, submittedAt, reportId);
+  });
+
+  /**
+   * 71606 Переход по deep-link из письма открывает отчёт напрямую (родитель)
+   */
+  test('parent opens the report directly by the link from the email', async ({ browser, baseURL }) => {
+    await allure.allureId('71606');
+    await expectEmailLinkOpensReport(browser, baseURL, NOTIFY_ACCOUNTS.parent, submittedAt, reportId);
   });
 });
