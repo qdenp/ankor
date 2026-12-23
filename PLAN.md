@@ -28,28 +28,28 @@
 
 | Feature | Кейсов | ✅ | ⏭️ | ❌ |
 |---|---|---|---|---|
-| Ankor - 1 version | 179 | 112 | 3 | 64 |
+| Ankor - 1 version | 179 | 122 | 3 | 54 |
 | 2 version | 52 | 7 | 0 | 45 |
 | (автоматический кейс) | 1 | 1 | 0 | 0 |
-| **Всего** | **232** | **120** | **3** | **109** |
+| **Всего** | **232** | **130** | **3** | **99** |
 | ⭐ Основная регрессия | 90 | 83 | 3 | 4 |
 
 ## Ankor - 1 version
 
-### Athlete (2/8)
+### Athlete (5/8)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
 | 71149 | ⭐ Manually Add Athlete by coach | ✅ | coach/05-athletes.spec.ts — создание атлета в организации пользователей, вход созданным; обязательны ещё graduation year и position |
 | 71182 | ⭐ Add athlete + parent | ✅ | Add athlete + parent (owner/05-athletes) |
 | 71215 | ⭐ Add athlete + parent  existing | ❌ |  |
-| 71216 | Add manual > check email | ❌ |  |
-| 71217 | Add manual > check email already registrated | ❌ |  |
-| 71218 | Пароль валидация | ❌ |  |
+| 71216 | Add manual > check email | ✅ | sysadmin/05-athletes.spec.ts — невалидный email атлета и родителя (текст приложения «Invalid email») |
+| 71217 | Add manual > check email already registrated | ✅ | owner/05-athletes.spec.ts — email уже зарегистрирован («Email already registered.») |
+| 71218 | Пароль валидация | ✅ | owner/05-athletes.spec.ts — пароль короче 8 и несовпадение; aria-invalid, тексты — TODO в тесте |
 | 71219 | edit athlete | ❌ |  |
 | 71253 | Delete athlete | ❌ |  |
 
-### Coach (3/7)
+### Coach (6/7)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
@@ -57,9 +57,9 @@
 | 71991 | ⭐ Edit coach | ✅ | owner/06-coaches.spec.ts |
 | 72024 | Delete coach | ❌ |  |
 | 72057 | ⭐ View coach | ✅ | owner/06-coaches.spec.ts |
-| 72058 | Add manual > check email | ❌ |  |
-| 72059 | Add manual > check email already registrated | ❌ |  |
-| 72060 | Пароль валидация | ❌ |  |
+| 72058 | Add manual > check email | ✅ | sysadmin/06-coaches.spec.ts — невалидный email коуча (текст приложения «Invalid email») |
+| 72059 | Add manual > check email already registrated | ✅ | owner/06-coaches.spec.ts — email уже зарегистрирован («Coach already exists»); у coach создания коучей нет, версия под coach невозможна |
+| 72060 | Пароль валидация | ✅ | owner/06-coaches.spec.ts — пароль короче 8 и несовпадение; aria-invalid, тексты — TODO в тесте |
 
 ### Drill (2/8)
 
@@ -175,18 +175,18 @@
 | 71924 | ⭐ Edit own organization | ✅ | owner/04-organization.spec.ts |
 | 71957 | ⭐ Edit organization as sysadmin | ✅ | sysadmin/04-organization.spec.ts |
 
-### Parent (3/8)
+### Parent (7/8)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
 | 71252 | ⭐ Carete parent | ✅ | owner/07-parents.spec.ts |
-| 71254 | Carete parent 2more athlete | ❌ |  |
-| 71255 | Пароль валидация | ❌ |  |
+| 71254 | Carete parent 2more athlete | ✅ | owner/07-parents.spec.ts — обязательные поля, родитель с двумя атлетами (Sibling One/Two), вход родителем: два блока Session Summary |
+| 71255 | Пароль валидация | ✅ | owner/07-parents.spec.ts — пароль короче 8 и несовпадение; aria-invalid, тексты — TODO в тесте |
 | 71256 | ⭐ edit parent | ✅ | owner/07-parents.spec.ts |
 | 71257 | Delete parent | ❌ |  |
-| 71258 | Parent check email | ❌ |  |
+| 71258 | Parent check email | ✅ | owner/07-parents.spec.ts — невалидный email родителя («Invalid email») |
 | 71426 | ⭐ Activate from signup | ✅ | активация родителя (owner/03-signup) |
-| 71427 | Do not activate parent | ❌ |  |
+| 71427 | Do not activate parent | ✅⚠️ | owner/03-signup.spec.ts — родитель не активирован; у атлета виден email приглашённого родителя (расхождение с кейсом — раздел «Расхождения») |
 
 ### Plan (24/51)
 
@@ -390,4 +390,5 @@
 |---|---|---|---|---|
 | 71825 | уведомление «New member joined» ведёт в профиль на странице Athletes | для тренера профиль открывается на странице Coaches | 2026-12-23, `owner/16-notifications` | уточнить текст кейса |
 | 71826 | шаг 3: уведомление об оценке видит «оунер» | уведомление получают атлет, родитель и Admin; Owner не получает (оценки отправляли coach, второй owner и Admin) | 2026-12-23, `owner/16-notifications` | разработчикам: так задумано? иначе поправить текст кейса («Admin») |
+| 71427 | у атлета не привязан родитель, пока тот не активирован | у атлета сразу виден email приглашённого родителя (Parent email), аккаунт не активирован | 2026-12-24, `owner/03-signup` | уточнить текст кейса: «не активирован» вместо «не привязан» |
 | 72610 | Coach может править план, куда его только пригласили | расхождение зафиксировано в названии кейса («documented divergence») | автотеста нет (❌) | решить, что считать верным |
