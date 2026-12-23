@@ -1,9 +1,10 @@
 import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { CoachPage } from '../../pages/coach-page';
-import { CREDENTIALS, PEOPLE, TIMEOUTS, sharedTestPassword, tempEmail } from '../../config';
+import { CREDENTIALS, TIMEOUTS, tempEmail } from '../../config';
 import { forgetEntity, recallEntity, rememberEntity } from '../../helpers/test-data-store';
 import { deactivateCreatedUser } from '../../helpers/deactivate-user';
+import { USERS_ORG_SCOPE, checkCoachExistingEmail, checkCoachPasswords } from '../../helpers/manual-add-validation';
 
 /**
  * 06 — Coaches для Owner.
@@ -144,66 +145,21 @@ test.describe('Owner Coach Tests', () => {
   });
 });
 
-/**
- * Валидация формы New Coach (ничего не создаётся — тесты независимы). Кейсы называют кнопку «Next», в приложении «Create».
- */
+/** Валидация формы New Coach (ничего не создаётся); проверки — tests/helpers/manual-add-validation.ts */
 test.describe('Owner Coach Form Validation', () => {
   test.beforeEach(async ({ loginAs }) => {
     await loginAs('usersOwner');
   });
 
-  const validCoach = () => ({
-    firstName: 'Validation',
-    lastName: 'Coach',
-    email: tempEmail('coach'),
-    password: sharedTestPassword(),
-    confirmPassword: sharedTestPassword(),
-  });
-
-  /**
-   * 72059 Add manual > email уже зарегистрирован.
-   * TODO(72059): в кейсе текст не задан; в приложении ответ сервера «Coach already exists» — проверяем его.
-   */
+  /** 72059 Add manual > email уже зарегистрирован */
   test('owner cannot add a coach with an already registered email', async ({ page }) => {
     await allure.allureId('72059');
-    const coachPage = new CoachPage(page);
-
-    // [step 1-3] Coach → New coach; валидные данные, но email существующего коуча
-    await coachPage.goto();
-    await coachPage.clickNewCoach();
-    await coachPage.fillCoachForm({ ...validCoach(), email: PEOPLE.usersCoach.email });
-    await coachPage.createButton.click();
-
-    // [step 3.1] валидация: такой коуч уже существует
-    await expect(coachPage.getMessage('Coach already exists'), 'The duplicate email should be reported').toBeVisible({ timeout: TIMEOUTS.long });
-    await expect(coachPage.newCoachHeading, 'The form should stay open').toBeVisible();
+    await checkCoachExistingEmail(page, USERS_ORG_SCOPE);
   });
 
-  /**
-   * 72060 Пароль: короче 8 символов; пароль и подтверждение не совпадают.
-   * TODO(72060): тексты в приложении «String must contain at least 8 character(s)» и «Invalid input» (в кейсе «Password must be at least 8 characters long.» и
-   * «Passwords do not match.») — проверяем aria-invalid; тексты поправит задача по уведомлениям.
-   */
+  /** 72060 Пароль валидация (тексты — TODO в helper) */
   test('owner cannot add a coach with a short password or a mismatching confirmation', async ({ page }) => {
     await allure.allureId('72060');
-    const coachPage = new CoachPage(page);
-
-    // [step 1-2] New coach; все поля верные, кроме пароля короче 8 символов
-    const shortPassword = sharedTestPassword().slice(0, 5); // короче 8 символов
-    await coachPage.goto();
-    await coachPage.clickNewCoach();
-    await coachPage.fillCoachForm({ ...validCoach(), password: shortPassword, confirmPassword: shortPassword });
-
-    // [step 3] Create → поле Password подсвечено, коуч не создан
-    await coachPage.createButton.click();
-    await expect(coachPage.passwordInput, 'A password shorter than 8 characters should be flagged').toHaveAttribute('aria-invalid', 'true');
-    await expect(coachPage.newCoachHeading, 'The form should stay open').toBeVisible();
-
-    // [step 4-6] пароль 8 символов, подтверждение 9 → переход блокируется, Confirm password подсвечено
-    await coachPage.passwordInput.fill('Valid123');
-    await coachPage.confirmPasswordInput.fill('Valid1234');
-    await coachPage.createButton.click();
-    await expect(coachPage.confirmPasswordInput, 'A mismatching confirmation should be flagged').toHaveAttribute('aria-invalid', 'true');
-    await expect(coachPage.newCoachHeading, 'The form should stay open').toBeVisible();
+    await checkCoachPasswords(page);
   });
 });

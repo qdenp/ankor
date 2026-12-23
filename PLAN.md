@@ -44,8 +44,8 @@
 | 71182 | ⭐ Add athlete + parent | ✅ | Add athlete + parent (owner/05-athletes) |
 | 71215 | ⭐ Add athlete + parent  existing | ❌ |  |
 | 71216 | Add manual > check email | ✅ | sysadmin/05-athletes.spec.ts — невалидный email атлета и родителя (текст приложения «Invalid email») |
-| 71217 | Add manual > check email already registrated | ✅ | owner/05-athletes.spec.ts — email уже зарегистрирован («Email already registered.») |
-| 71218 | Пароль валидация | ✅ | owner/05-athletes.spec.ts — пароль короче 8 и несовпадение; aria-invalid, тексты — TODO в тесте |
+| 71217 | Add manual > check email already registrated | ✅ | owner/05-athletes.spec.ts — email уже зарегистрирован («Email already registered.»); роли: owner, admin, coach (05-athletes) |
+| 71218 | Пароль валидация | ✅ | owner/05-athletes.spec.ts — пароль короче 8 и несовпадение; aria-invalid, тексты — TODO в тесте; роли: owner, admin, coach (05-athletes) |
 | 71219 | edit athlete | ❌ |  |
 | 71253 | Delete athlete | ❌ |  |
 
@@ -58,8 +58,8 @@
 | 72024 | Delete coach | ❌ |  |
 | 72057 | ⭐ View coach | ✅ | owner/06-coaches.spec.ts |
 | 72058 | Add manual > check email | ✅ | sysadmin/06-coaches.spec.ts — невалидный email коуча (текст приложения «Invalid email») |
-| 72059 | Add manual > check email already registrated | ✅ | owner/06-coaches.spec.ts — email уже зарегистрирован («Coach already exists»); у coach создания коучей нет, версия под coach невозможна |
-| 72060 | Пароль валидация | ✅ | owner/06-coaches.spec.ts — пароль короче 8 и несовпадение; aria-invalid, тексты — TODO в тесте |
+| 72059 | Add manual > check email already registrated | ✅ | owner/06-coaches.spec.ts — email уже зарегистрирован («Coach already exists»); у coach создания коучей нет, версия под coach невозможна; роли: owner, admin (06-coaches; у coach нет создания коучей) |
+| 72060 | Пароль валидация | ✅ | owner/06-coaches.spec.ts — пароль короче 8 и несовпадение; aria-invalid, тексты — TODO в тесте; роли: owner, admin (06-coaches; у coach нет создания коучей) |
 
 ### Drill (2/8)
 
@@ -181,10 +181,10 @@
 |---|---|---|---|
 | 71252 | ⭐ Carete parent | ✅ | owner/07-parents.spec.ts |
 | 71254 | Carete parent 2more athlete | ✅ | owner/07-parents.spec.ts — обязательные поля, родитель с двумя атлетами (Sibling One/Two), вход родителем: два блока Session Summary |
-| 71255 | Пароль валидация | ✅ | owner/07-parents.spec.ts — пароль короче 8 и несовпадение; aria-invalid, тексты — TODO в тесте |
+| 71255 | Пароль валидация | ✅ | owner/07-parents.spec.ts — пароль короче 8 и несовпадение; aria-invalid, тексты — TODO в тесте; роли: owner, admin, coach (07-parents) |
 | 71256 | ⭐ edit parent | ✅ | owner/07-parents.spec.ts |
 | 71257 | Delete parent | ❌ |  |
-| 71258 | Parent check email | ✅ | owner/07-parents.spec.ts — невалидный email родителя («Invalid email») |
+| 71258 | Parent check email | ✅ | owner/07-parents.spec.ts — невалидный email родителя («Invalid email»); роли: owner, admin, coach (07-parents) |
 | 71426 | ⭐ Activate from signup | ✅ | активация родителя (owner/03-signup) |
 | 71427 | Do not activate parent | ✅⚠️ | owner/03-signup.spec.ts — родитель не активирован; у атлета виден email приглашённого родителя (расхождение с кейсом — раздел «Расхождения») |
 
