@@ -56,6 +56,8 @@
 | `admin-logout` | Logout Admin | Admin основной, используется тестом logout (`99-auth`): logout отзывает все сессии аккаунта, поэтому под основной ролью его не делаем. Admin, а не второй Owner: список организаций показывает админом одного из owner и подменил бы «Autotest Owner» |
 | `owner-users` | Users Org Owner | owner «Ankor Autotests Users» (`loginAs('usersOwner')`) |
 | `athlete-users` | Users Org Athlete | athlete «Ankor Autotests Users»: к нему тест создания родителя привязывает родителя |
+| `athlete-sibling-one` | Users Org Sibling One | athlete «Ankor Autotests Users», команда «Autotest Team Users»: первый из двух атлетов, к которым 71254 привязывает одного родителя |
+| `athlete-sibling-two` | Users Org Sibling Two | то же, второй атлет (71254) |
 | `athlete-joined` | Joined Code Athlete | athlete «Ankor Autotests Users», команда Join Codes; зарегистрирован по постоянному исчерпанному join-коду (71083), не удалять |
 | `owner-notify` | Notify Org Owner | owner «Ankor Autotests Notifications» (`loginAs('notifyOwner')`) |
 | `coach-notify` | Notify Org Coach | coach «Ankor Autotests Notifications» (`loginAs`-аккаунт `notifyCoach`): под ним отправляется оценка группы 16-notifications |

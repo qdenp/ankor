@@ -382,6 +382,8 @@ test.describe('Bootstrap test stand', () => {
     await ensureOrganization(browser, baseURL, PEOPLE.usersOwner, ORGANIZATIONS.users.name, STAND.teams.users);
     await signIn(page, PEOPLE.usersOwner.email, PASSWORD);
     await ensureAthlete(page, PEOPLE.usersAthlete, STAND.teams.users, 'Male');
+    await ensureAthlete(page, PEOPLE.usersSiblingOne, STAND.teams.users, 'Male');
+    await ensureAthlete(page, PEOPLE.usersSiblingTwo, STAND.teams.users, 'Female');
     // Коуч, под которым тесты создают пользователей (71149)
     await ensureCoach(page, PEOPLE.usersCoach);
     // Для проверки писем восстановления пароля (70943): отдельный аккаунт, чтобы смена пароля не задела роли тестов
