@@ -16,8 +16,8 @@ export function newMember(role: 'athlete' | 'coach') {
 
 export type NewMember = ReturnType<typeof newMember>;
 
-/** Зарегистрировать атлета по коду в отдельном контексте без входа; возвращает после закрытия контекста */
-export async function registerAthleteByCode(browser: Browser, baseURL: string | undefined, code: string, athlete: NewMember): Promise<void> {
+/** Зарегистрировать атлета по коду в отдельном контексте без входа; `onSubmitted` вызывается сразу после отправки формы; возвращает после закрытия контекста */
+export async function registerAthleteByCode(browser: Browser, baseURL: string | undefined, code: string, athlete: NewMember, onSubmitted?: () => void): Promise<void> {
   const context = await browser.newContext({ baseURL });
   try {
     const tab = await context.newPage();
@@ -35,6 +35,7 @@ export async function registerAthleteByCode(browser: Browser, baseURL: string | 
     });
     await signUpPage.acceptTerms();
     await signUpPage.submitRegistration();
+    onSubmitted?.(); // пользователь уже создаётся на сервере: дальше его надо деактивировать, даже если проверка ниже упадёт
     await expect(new HomePage(tab).todayWorkoutHeading, 'Registered athlete should land on the athlete dashboard').toBeVisible({ timeout: TIMEOUTS.long * 2 });
   } finally {
     await context.close();
@@ -42,7 +43,7 @@ export async function registerAthleteByCode(browser: Browser, baseURL: string | 
 }
 
 /** Зарегистрировать тренера по коду в отдельном контексте без входа */
-export async function registerCoachByCode(browser: Browser, baseURL: string | undefined, code: string, coach: NewMember): Promise<void> {
+export async function registerCoachByCode(browser: Browser, baseURL: string | undefined, code: string, coach: NewMember, onSubmitted?: () => void): Promise<void> {
   const context = await browser.newContext({ baseURL });
   try {
     const tab = await context.newPage();
@@ -53,6 +54,7 @@ export async function registerCoachByCode(browser: Browser, baseURL: string | un
     await signUpPage.fillPersonalInfo({ firstName: coach.firstName, lastName: coach.lastName, email: coach.email, password: coach.password, confirmPassword: coach.password });
     await signUpPage.acceptTerms();
     await signUpPage.submitRegistration();
+    onSubmitted?.();
     await expect(new HomePage(tab).coachWelcomeHeading, 'Registered coach should land on the coach dashboard').toBeVisible({ timeout: TIMEOUTS.long * 2 });
   } finally {
     await context.close();
