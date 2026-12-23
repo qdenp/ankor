@@ -1,10 +1,14 @@
 import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
+import { HomePage } from '../../pages/home-page';
+import { PlanPage } from '../../pages/plan-page';
+import { SignInPage } from '../../pages/sign-in-page';
 import { CoachPage } from '../../pages/coach-page';
 import { EasyJoinPage } from '../../pages/easy-join-page';
 import { NotificationsPage } from '../../pages/notifications-page';
-import { STAND, TIMEOUTS } from '../../config';
+import { PEOPLE, PLANS, STAND, TIMEOUTS } from '../../config';
 import { deactivateCreatedUser } from '../../helpers/deactivate-user';
+import { createFamily } from '../../helpers/family';
 import { waitForEmail } from '../../helpers/mailbox';
 import { newMember, registerAthleteByCode, registerCoachByCode } from '../../helpers/register-by-code';
 
@@ -120,6 +124,64 @@ test.describe('Owner Welcome Email', () => {
       expect(welcome.subject).toBe(WELCOME_SUBJECT);
     } finally {
       if (created) await deactivateCreatedUser(browser, baseURL, coach.email);
+    }
+  });
+});
+
+test.describe('Owner Plan Invitation Notifications', () => {
+  test.describe.configure({ mode: 'serial', retries: 0 });
+  // Создание атлета и родителя + активация + приглашение + два входа не укладываются в 60 с по умолчанию
+  test.setTimeout(TIMEOUTS.long * 14);
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs('usersOwner');
+  });
+
+  /**
+   * 71827 Shared practice plans: уведомление атлету и его родителю
+   * [precondition] Owner приглашает в план атлета, к которому привязан родитель (свежие: повторное приглашение уведомления не шлёт)
+   * [step 1] Зайти атлетом → уведомление «You've been invited to a practice plan»,
+   *   «[Owner name] shared the practice plan [Plan name] with you»; deep link открывает план
+   * [step 2] Зайти родителем → такое же уведомление
+   */
+  test('athlete and his parent are notified that a plan was shared with the athlete', async ({ page, browser, baseURL }) => {
+    await allure.allureId('71827');
+    const planName = PLANS.usersInvited.name;
+    const planPage = new PlanPage(page);
+    let family: Awaited<ReturnType<typeof createFamily>> | undefined;
+
+    try {
+      family = await createFamily(page, browser, baseURL);
+
+      await planPage.goto();
+      await planPage.search(planName);
+      await planPage.viewPlan(planName);
+      await planPage.inviteUser(family.athlete.fullName);
+
+      const text = `${PEOPLE.usersOwner.name} shared the practice plan "${planName}" with you`;
+      for (const [role, account] of [['athlete', { email: family.athlete.email, password: family.athlete.password }], ['parent', family.parent]] as const) {
+        const context = await browser.newContext({ baseURL });
+        try {
+          const tab = await context.newPage();
+          const signInPage = new SignInPage(tab);
+          await signInPage.goto();
+          await signInPage.login(account.email, account.password);
+          await expect(new HomePage(tab).navHome, `The ${role} should be signed in`).toBeVisible({ timeout: TIMEOUTS.long * 2 });
+          const notificationsPage = new NotificationsPage(tab);
+          const notification = await notificationsPage.openAndFind(text);
+          await expect(notification, `Notification title for the ${role}`).toContainText("You've been invited to a practice plan");
+
+          // Deep link: открывает план
+          await notification.click();
+          await expect(new PlanPage(tab).getPlanDetailHeading(planName), `The notification should open the plan for the ${role}`).toBeVisible({ timeout: TIMEOUTS.long });
+        } finally {
+          await context.close();
+        }
+      }
+    } finally {
+      if (family) {
+        await deactivateCreatedUser(browser, baseURL, family.athlete.email);
+        await deactivateCreatedUser(browser, baseURL, family.parent.email);
+      }
     }
   });
 });
