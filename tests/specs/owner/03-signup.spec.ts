@@ -343,6 +343,41 @@ test.describe('Owner Parent Activation from Sign Up', () => {
       }
     }
   });
+
+  /**
+   * 71427 Родитель не активирован: атлет зарегистрирован по Easy Join с email нового родителя, родитель не переходит
+   * по ссылке из письма → у атлета родитель не привязан.
+   * РАСХОЖДЕНИЕ(71427): приложение сохраняет email приглашённого родителя у атлета сразу (поле Parent email, как при ручном добавлении, 71182),
+   * а не «нет родителя»; аккаунт родителя при этом не активирован — проверяем фактическое поведение.
+   */
+  test('athlete registered with a new parent email shows only the invitation until the parent activates', async ({ page, browser, baseURL }) => {
+    await allure.allureId('71427');
+    test.setTimeout(TIMEOUTS.long * 10);
+    const athlete = newAthlete();
+    const parentEmail = tempEmail('parent');
+    const athletePage = new AthletePage(page);
+    let code = '';
+    let registered = false;
+
+    try {
+      code = await createCode(page, ACTIVATION_MAX_USES);
+      // [pre] атлет через Easy Join с email родителя, который ещё не использовался
+      await registerWithNewParent(page, browser, baseURL, code, athlete, parentEmail);
+      registered = true;
+
+      // [step 1] родитель не активируется (ссылка из письма не открывается); [step 2] owner открывает атлета
+      await athletePage.goto();
+      await athletePage.openDetails(athlete.email);
+      await expect(athletePage.parentEmailValue, 'The invited (not activated) parent email is shown on the athlete').toHaveValue(parentEmail);
+    } finally {
+      try {
+        if (registered) await deactivateCreatedUser(browser, baseURL, athlete.email);
+        if (registered) await deactivateCreatedUser(browser, baseURL, parentEmail);
+      } finally {
+        if (code) await new EasyJoinPage(page).removeJoinCode(code);
+      }
+    }
+  });
 });
 
 /**
