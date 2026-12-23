@@ -204,6 +204,7 @@ const NOTIFY_ACCOUNTS = {
   parent: { email: PEOPLE.notifyParent.email, password: sharedTestPassword() },
   owner: CREDENTIALS.notifyOwner,
   coach: CREDENTIALS.notifyCoach,
+  admin: CREDENTIALS.notifyAdmin,
 };
 
 /** Id отчёта в адресе `/reports/evaluation-reports/<id>`: по нему находится именно уведомление этого Submit (уведомления прошлых прогонов копятся) */
@@ -297,15 +298,15 @@ test.describe('Owner Evaluation Notifications', () => {
   });
 
   /**
-   * 71826 Evaluation reports: уведомление атлету, родителю и owner (оценку отправил коуч)
+   * 71826 Evaluation reports: уведомление атлету, родителю и админу организации (оценку отправил коуч)
    * [step 1] Зайти атлетом → уведомление с заголовком и сообщением; deep link открывает отчёт
-   * [step 2] Зайти родителем → такое же уведомление
-   * TODO(71826): [step 3] «Зайти owner → такое же уведомление» приложение не выполняет: owner уведомления об отчёте не получает
-   * (проверено 2026-12-23: оценку отправлял коуч, панель owner пуста) — расхождение приложения и кейса, уточнить у разработчиков
+   * [step 2] Зайти родителем → такое же уведомление; [step 3] Зайти админом → такое же уведомление
+   * TODO(71826): в кейсе шаг 3 — «Зайти оунером», но приложение уведомляет роль Admin, а Owner нет (проверено 2026-12-23: оценки отправляли
+   * коуч, второй owner и Admin — первый и второй owner и coach уведомлений не получили, Admin получил все). Текст кейса уточнить
    */
-  test('athlete and parent see the notification about the submitted report and its deep link opens the report', async ({ browser, baseURL }) => {
+    test('athlete, parent and organization admin see the notification about the submitted report and its deep link opens the report', async ({ browser, baseURL }) => {
     await allure.allureId('71826');
-    for (const role of ['athlete', 'parent'] as const) {
+    for (const role of ['athlete', 'parent', 'admin'] as const) {
       const { context, tab } = await openSession(browser, baseURL, NOTIFY_ACCOUNTS[role]);
       try {
         const notificationsPage = new NotificationsPage(tab);

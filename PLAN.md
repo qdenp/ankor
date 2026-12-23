@@ -159,7 +159,7 @@
 |---|---|---|---|
 | 71824 | ⭐ Invation athlete | ✅ | coach/16-notifications.spec.ts — уведомление создателю кода (coach), deep link на профиль атлета |
 | 71825 | ⭐ Invation coach | ✅ | owner/16-notifications.spec.ts — уведомление создателю кода (owner), deep link на профиль тренера |
-| 71826 | ⭐ Evaluation reports | ✅ | owner/16-notifications.spec.ts — уведомление атлету и родителю, deep link открывает отчёт; шаг owner не выполняется (owner, отправивший оценку, уведомления не получает) — TODO в тесте |
+| 71826 | ⭐ Evaluation reports | ✅ | owner/16-notifications.spec.ts — уведомление атлету, родителю и Admin, deep link открывает отчёт; в кейсе «оунер», а приложение уведомляет Admin (Owner не получает) — TODO в тесте |
 | 71827 | ⭐ Shared practice plans | ✅ | owner/16-notifications.spec.ts — уведомление атлету и родителю о приглашении в план, deep link открывает план |
 | 71828 | ⭐ welcome email | ✅ | owner/16-notifications.spec.ts — welcome email после регистрации по коду и после ручного добавления |
 | 71829 | ⭐ Evaluation reports | ✅ | owner/16-notifications.spec.ts — атлету и родителю приходят письма со ссылкой на один отчёт |

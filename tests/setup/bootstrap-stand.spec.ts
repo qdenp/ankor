@@ -397,11 +397,9 @@ test.describe('Bootstrap test stand', () => {
     await ensureAthlete(page, PEOPLE.notifyAthlete, STAND.teams.notify, 'Male');
     await ensureParent(page, PEOPLE.notifyParent, [PEOPLE.notifyAthlete.name]);
     await ensureCoach(page, PEOPLE.notifyCoach);
-    // Admin и второй owner: роли выдаются в Manage Users (пользователь создаётся коучем, затем роль меняется)
+    // Admin: роль выдаётся в Manage Users (пользователь создаётся коучем, затем роль меняется)
     await ensureCoach(page, PEOPLE.notifyAdmin);
     await ensureRole(page, PEOPLE.notifyAdmin, 'Admin');
-    await ensureCoach(page, PEOPLE.notifyOwnerTwo);
-    await ensureRole(page, PEOPLE.notifyOwnerTwo, 'Owner');
     await ensureEvaluationTemplate(page);
   });
 
