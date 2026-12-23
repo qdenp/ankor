@@ -154,7 +154,7 @@ test.describe('Owner Parent Form Validation', () => {
     test.setTimeout(TIMEOUTS.long * 8);
     const parentPage = new ParentPage(page);
     const parent = {
-      firstName: 'Validation',
+      firstName: `Validation${Date.now()}`, // уникальное: поиск идёт по имени, а родители прошлых прогонов остаются в списке
       lastName: 'Parent',
       email: tempEmail('parent'),
       password: CREDENTIALS.parent.password,

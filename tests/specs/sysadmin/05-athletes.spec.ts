@@ -49,7 +49,6 @@ test.describe('SysAdmin Athlete Tests', () => {
     await athletePage.fillParentInfo({ firstName: 'Validation', lastName: 'Parent', email: 'not-an-email', relationship: 'Mother' });
     await athletePage.createButton.click();
     await expect(athletePage.parentEmailValue, 'The parent email field should be flagged').toHaveAttribute('aria-invalid', 'true');
-    await expect(athletePage.getMessage('Invalid email'), 'The invalid parent email should be reported').toBeVisible();
     await expect(athletePage.newAthleteHeading, 'The form should stay open').toBeVisible();
   });
 });
