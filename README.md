@@ -1,8 +1,8 @@
 # Ankor — E2E-тесты
 
 Автотесты веб-приложения **Ankor Athletics** на [Playwright](https://playwright.dev) + TypeScript.
-Тесты гоняются против тестового стенда `https://d333afta2q6llv.cloudfront.net` под пятью ролями:
-owner, sysadmin, coach, parent, athlete.
+Тесты гоняются против тестового стенда `https://d333afta2q6llv.cloudfront.net` под шестью ролями:
+owner, sysadmin, coach, parent, athlete, admin.
 
 ## Быстрый старт
 
@@ -30,7 +30,7 @@ npx playwright test tests/specs/owner/02-homepage.spec.ts --project=owner
 ## Запуск тестов
 
 ```bash
-npm run test:owner        # одна роль: owner | sysadmin | coach | parent | athlete
+npm run test:owner        # одна роль: owner | sysadmin | coach | parent | athlete | admin
 npm run test:all          # все роли одним пулом воркеров
 npm run test:owner -- --grep "should edit parent"   # один тест; "--" обязателен
 npx playwright show-report reports/html/owner       # HTML-отчёт роли (reports/html/all — после test:all)
