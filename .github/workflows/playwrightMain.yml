@@ -15,8 +15,8 @@ on:
   workflow_dispatch:
     inputs:
       roles:
-        description: 'Роли через пробел: owner sysadmin coach parent athlete'
-        default: 'owner sysadmin coach parent athlete'
+        description: 'Роли через пробел: owner sysadmin coach parent athlete admin'
+        default: 'owner sysadmin coach parent athlete admin'
       ALLURE_JOB_RUN_ID:
         description: ALLURE_JOB_RUN_ID service parameter (TestOps). Leave blank.
         required: false

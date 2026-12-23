@@ -133,6 +133,8 @@ export const CREDENTIALS = {
   coach: roleCredentials('coach'),
   parent: roleCredentials('parent'),
   athlete: roleCredentials('athlete'),
+  /** Admin основной организации: проект admin (роль Administrator) */
+  admin: { email: PEOPLE.admin.email, password: sharedTestPassword() },
   /** Отдельный Admin только для теста logout: выход отзывает все сессии аккаунта, у основных ролей они нужны соседним тестам */
   logoutAdmin: { email: PEOPLE.logoutAdmin.email, password: sharedTestPassword() },
   /** Owner организации пользователей: под ним тесты, создающие пользователей (см. PEOPLE.usersOwner) */

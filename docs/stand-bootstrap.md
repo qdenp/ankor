@@ -52,7 +52,7 @@
 | `athlete-team-first` | First Team Athlete | athlete, Team First; один отчёт оценки, никто его не оценивает |
 | `athlete-second` | Second Athlete | athlete, Team B; один отчёт оценки, никто его не оценивает |
 | `parent-pair-2` | Pair Parent Two | parent двух неоцениваемых атлетов из разных команд (First Team и Second Athlete; 71604) |
-| `admin` | Autotest Admin | Admin основной; заведён под Admin-варианты кейсов (пока в тестах не используется) |
+| `admin` | Autotest Admin | Admin основной; заведён под Admin-варианты кейсов (роль Administrator, проект `admin`) |
 | `admin-logout` | Logout Admin | Admin основной, используется тестом logout (`99-auth`): logout отзывает все сессии аккаунта, поэтому под основной ролью его не делаем. Admin, а не второй Owner: список организаций показывает админом одного из owner и подменил бы «Autotest Owner» |
 | `owner-users` | Users Org Owner | owner «Ankor Autotests Users» (`loginAs('usersOwner')`) |
 | `athlete-users` | Users Org Athlete | athlete «Ankor Autotests Users»: к нему тест создания родителя привязывает родителя |

@@ -25,7 +25,7 @@ npm run test:all 2>&1 > reports\test-output.log         # или npm run test:<�
 | Что | Команда |
 |---|---|
 | Все роли одним пулом воркеров | `npm run test:all` |
-| Одна роль | `npm run test:owner` / `sysadmin` / `coach` / `parent` / `athlete` |
+| Одна роль | `npm run test:owner` / `sysadmin` / `coach` / `parent` / `athlete` / `admin` |
 | Один тест | `npm run test:owner -- --grep "should edit parent"` (`--` обязателен) |
 | Файл(ы) | `npx playwright test tests/specs/owner/07-parents.spec.ts --project=owner` (+ `npm run typecheck` вручную; `allure-results` не очищается) |
 | Подготовка нового стенда | `npm run stand:bootstrap` (идемпотентно, вне `test:all` и CI; `docs/stand-bootstrap.md`); служебное — `npm run test:setup -- --grep "<тест>"` |
@@ -109,7 +109,8 @@ test('should create plan and see in My Plans', async ({ page }) => {
 
 ## 7. Роли и параллельность
 
-- `tests/specs/<роль>/` — owner, sysadmin, coach, parent, athlete; проект Playwright = папка. Тест лежит в папке той роли, под которой логинится (logout отзывает все сессии пользователя на сервере — поэтому logout делает только `99-auth` под отдельным `logoutAdmin`; вход одного пользователя на нескольких воркерах безопасен).
+- `tests/specs/<роль>/` — owner, sysadmin, coach, parent, athlete, admin; проект Playwright = папка. Тест лежит в папке той роли, под которой логинится (logout отзывает все сессии пользователя на сервере — поэтому logout делает только `99-auth` под отдельным `logoutAdmin`; вход одного пользователя на нескольких воркерах безопасен).
+- Admin (`tests/specs/admin/`, аккаунт `PEOPLE.admin`) — Admin основной организации. В какой организации идти тесту — по §9; нужного Admin другой организации заводит bootstrap (как `notifyAdmin`).
 - Параллельно идёт всё: тесты любых ролей и группы одной роли — на любых воркерах. Последовательна только цепочка внутри одной группы (create → view → edit): `test.describe.configure({ mode: 'serial' })`. Условие — группы не делят записи (§9).
 - `retries: 2` в конфиге; свои ретраи не добавлять. Группа с неудаляемыми действиями (Submit оценки) — `retries: 0`: ретрай serial-группы повторяет её целиком.
 

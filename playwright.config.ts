@@ -81,6 +81,7 @@ export default defineConfig({
         'tests/specs/parent/**',
         'tests/specs/athlete/**',
         'tests/specs/sysadmin/**',
+        'tests/specs/admin/**',
       ],
     },
     {
@@ -91,6 +92,7 @@ export default defineConfig({
         'tests/specs/coach/**',
         'tests/specs/parent/**',
         'tests/specs/athlete/**',
+        'tests/specs/admin/**',
       ],
     },
     {
@@ -101,6 +103,7 @@ export default defineConfig({
         'tests/specs/parent/**',
         'tests/specs/athlete/**',
         'tests/specs/sysadmin/**',
+        'tests/specs/admin/**',
       ],
     },
     {
@@ -111,6 +114,7 @@ export default defineConfig({
         'tests/specs/coach/**',
         'tests/specs/athlete/**',
         'tests/specs/sysadmin/**',
+        'tests/specs/admin/**',
       ],
     },
     {
@@ -120,6 +124,18 @@ export default defineConfig({
         'tests/specs/owner/**',
         'tests/specs/coach/**',
         'tests/specs/parent/**',
+        'tests/specs/sysadmin/**',
+        'tests/specs/admin/**',
+      ],
+    },
+    {
+      name: 'admin',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: [
+        'tests/specs/owner/**',
+        'tests/specs/coach/**',
+        'tests/specs/parent/**',
+        'tests/specs/athlete/**',
         'tests/specs/sysadmin/**',
       ],
     },
