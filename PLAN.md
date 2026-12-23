@@ -28,11 +28,11 @@
 
 | Feature | Кейсов | ✅ | ⏭️ | ❌ |
 |---|---|---|---|---|
-| Ankor - 1 version | 179 | 111 | 4 | 64 |
+| Ankor - 1 version | 179 | 112 | 3 | 64 |
 | 2 version | 52 | 6 | 0 | 46 |
 | (автоматический кейс) | 1 | 1 | 0 | 0 |
-| **Всего** | **232** | **118** | **4** | **110** |
-| ⭐ Основная регрессия | 90 | 82 | 4 | 4 |
+| **Всего** | **232** | **119** | **3** | **110** |
+| ⭐ Основная регрессия | 90 | 83 | 3 | 4 |
 
 ## Ankor - 1 version
 
@@ -188,7 +188,7 @@
 | 71426 | ⭐ Activate from signup | ✅ | активация родителя (owner/03-signup) |
 | 71427 | Do not activate parent | ❌ |  |
 
-### Plan (23/51)
+### Plan (24/51)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
@@ -205,7 +205,7 @@
 | 71650 | 026 Edit  Plan  as Owner / Admin | ❌ |  |
 | 71683 | Invite user to plan  by athlete | ❌ |  |
 | 71716 | ⭐ Invite multiple user to plan  by coach | ⏭️ | sysadmin/13-plans.spec.ts — пропущен: case is for coach and needs 5-10 real invites + "Invites saved" toast; the test only opened the dialog |
-| 71717 | ⭐ View invited plan as athlete | ⏭️ | athlete/13-plans.spec.ts — пропущен: case starts from an invite email; emails are not checked (AGENTS §10) |
+| 71717 | ⭐ View invited plan as athlete | ✅ | athlete/13-plans.spec.ts — письмо-приглашение, ссылка открывает план (дриллы, порядок), редактирование запрещено, план в Invited; приглашает owner, а не коуч |
 | 71718 | View invited plan as parent | ❌ |  |
 | 71719 | View invited plan as coach | ❌ |  |
 | 71752 | View edited plan | ❌ |  |
