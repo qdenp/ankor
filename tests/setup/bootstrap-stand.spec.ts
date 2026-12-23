@@ -396,6 +396,7 @@ test.describe('Bootstrap test stand', () => {
     await signIn(page, PEOPLE.notifyOwner.email, PASSWORD);
     await ensureAthlete(page, PEOPLE.notifyAthlete, STAND.teams.notify, 'Male');
     await ensureParent(page, PEOPLE.notifyParent, [PEOPLE.notifyAthlete.name]);
+    await ensureCoach(page, PEOPLE.notifyCoach);
     await ensureEvaluationTemplate(page);
   });
 
