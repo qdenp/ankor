@@ -236,6 +236,32 @@ async function ensureInvitedPlan(page: Page, browser: Browser, baseURL: string |
   }
 }
 
+/** Шаблон оценки с четырьмя навыками (STAND.evaluationTemplate) в организации, под owner которой открыта страница */
+async function ensureEvaluationTemplate(page: Page): Promise<void> {
+  const template = STAND.evaluationTemplate;
+  const templatesPage = new ScorecardTemplatePage(page);
+  await templatesPage.goto();
+  await templatesPage.search(template.name);
+  if (!(await appears(templatesPage.getRow(template.name)))) {
+    await templatesPage.createScorecardWithSkills({ name: template.name, categoryName: template.category, skills: template.skills });
+    await templatesPage.search(template.name);
+  }
+  await expect(templatesPage.getRow(template.name)).toBeVisible({ timeout: TIMEOUTS.long });
+
+  // У навыков должны быть разные видео: окно выбора навыков в оценке показывает по одному пункту на видео
+  // (шаблон, созданный первой версией bootstrap, получил всем навыкам одно видео — здесь он исправляется)
+  await templatesPage.openEditMenu(template.name);
+  await expect(templatesPage.linkedVideoSelects).toHaveCount(template.skills.length, { timeout: TIMEOUTS.long });
+  const videos: string[] = [];
+  for (let i = 0; i < template.skills.length; i++) videos.push(await templatesPage.linkedVideoSelects.nth(i).inputValue());
+  if (new Set(videos).size !== videos.length) {
+    for (let i = 1; i < template.skills.length; i++) await templatesPage.selectDistinctVideo(i);
+    await templatesPage.saveScorecard();
+  } else {
+    await templatesPage.goto();
+  }
+}
+
 test.describe('Bootstrap test stand', () => {
   // Без ретраев: повтор регистрации или Submit скрыл бы настоящую причину сбоя; повторный запуск идемпотентен
   test.describe.configure({ mode: 'serial', retries: 0, timeout: TIMEOUTS.long * 10 });
@@ -256,29 +282,8 @@ test.describe('Bootstrap test stand', () => {
   });
 
   test('evaluation template', async ({ page }) => {
-    const template = STAND.evaluationTemplate;
     await signIn(page, PEOPLE.owner.email, PASSWORD);
-    const templatesPage = new ScorecardTemplatePage(page);
-    await templatesPage.goto();
-    await templatesPage.search(template.name);
-    if (!(await appears(templatesPage.getRow(template.name)))) {
-      await templatesPage.createScorecardWithSkills({ name: template.name, categoryName: template.category, skills: template.skills });
-      await templatesPage.search(template.name);
-    }
-    await expect(templatesPage.getRow(template.name)).toBeVisible({ timeout: TIMEOUTS.long });
-
-    // У навыков должны быть разные видео: окно выбора навыков в оценке показывает по одному пункту на видео
-    // (шаблон, созданный первой версией bootstrap, получил всем навыкам одно видео — здесь он исправляется)
-    await templatesPage.openEditMenu(template.name);
-    await expect(templatesPage.linkedVideoSelects).toHaveCount(template.skills.length, { timeout: TIMEOUTS.long });
-    const videos: string[] = [];
-    for (let i = 0; i < template.skills.length; i++) videos.push(await templatesPage.linkedVideoSelects.nth(i).inputValue());
-    if (new Set(videos).size !== videos.length) {
-      for (let i = 1; i < template.skills.length; i++) await templatesPage.selectDistinctVideo(i);
-      await templatesPage.saveScorecard();
-    } else {
-      await templatesPage.goto();
-    }
+    await ensureEvaluationTemplate(page);
   });
 
   test('evaluation template with six categories', async ({ page }) => {
@@ -382,6 +387,16 @@ test.describe('Bootstrap test stand', () => {
     // Для проверки писем восстановления пароля (70943): отдельный аккаунт, чтобы смена пароля не задела роли тестов
     await ensureCoach(page, PEOPLE.forgotPasswordUser);
     await ensureInvitedPlan(page, browser, baseURL, PLANS.usersInvited, PEOPLE.usersAthlete);
+  });
+
+  test('organization for notification tests', async ({ page, browser, baseURL }) => {
+    // Тесты уведомлений и писем после Submit (16-notifications) работают здесь: Submit неудаляем и копится на каждом прогоне,
+    // отчёты не должны забивать списки основной организации
+    await ensureOrganization(browser, baseURL, PEOPLE.notifyOwner, ORGANIZATIONS.notifications.name, STAND.teams.notify);
+    await signIn(page, PEOPLE.notifyOwner.email, PASSWORD);
+    await ensureAthlete(page, PEOPLE.notifyAthlete, STAND.teams.notify, 'Male');
+    await ensureParent(page, PEOPLE.notifyParent, [PEOPLE.notifyAthlete.name]);
+    await ensureEvaluationTemplate(page);
   });
 
   test('permanent join codes: expired and fully used', async ({ page, browser, baseURL }) => {

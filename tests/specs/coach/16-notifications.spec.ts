@@ -45,7 +45,7 @@ test.describe('Coach Easy Join Notifications', () => {
 
       // [step 1]
       await page.goto('/');
-      const notification = await notificationsPage.openAndFind(`${athlete.firstName} ${athlete.lastName} joined ${TEAM} using your Easy Join code`);
+      const notification = await notificationsPage.openAndFind(notificationsPage.getNotification(`${athlete.firstName} ${athlete.lastName} joined ${TEAM} using your Easy Join code`));
       await expect(notification, 'Notification title').toContainText(`New member joined ${TEAM}`);
 
       // Deep link: профиль нового участника

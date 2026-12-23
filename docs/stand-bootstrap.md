@@ -35,7 +35,7 @@
 
 Все имена — константы в `tests/config.ts` (`PEOPLE`, `STAND`, `ORGANIZATIONS`, `PLANS`). Ничего из этого тесты не удаляют.
 
-**Организации** (вид спорта Lacrosse, Coed): «Ankor Autotests» — основная; «Ankor Autotests Edit» — её переименовывает `sysadmin/04-organization`, команда организации — «Autotest Team Edit»; «Ankor Autotests Second» — вторая организация для пользователей с двумя членствами; «Ankor Autotests Users» — для тестов, которые создают пользователей и регистрируют новых (06, 07, 15, 71830, 70943): неудаляемые пользователи не засоряют списки основной организации. В ней команда «Autotest Team Users», атлет `Users Org Athlete` и план «Users Invited Plan» (приглашён этот атлет).
+**Организации** (вид спорта Lacrosse, Coed): «Ankor Autotests» — основная; «Ankor Autotests Edit» — её переименовывает `sysadmin/04-organization`, команда организации — «Autotest Team Edit»; «Ankor Autotests Second» — вторая организация для пользователей с двумя членствами; «Ankor Autotests Users» — для тестов, которые создают пользователей и регистрируют новых (06, 07, 15, 71830, 70943): неудаляемые пользователи не засоряют списки основной организации. В ней команда «Autotest Team Users», атлет `Users Org Athlete` и план «Users Invited Plan» (приглашён этот атлет); «Ankor Autotests Notifications» — для тестов уведомлений и писем после Submit оценки (16-notifications): отчёты копятся на каждом прогоне и не должны забивать списки основной организации. В ней команда «Autotest Team Notify» (один атлет `Notify Org Athlete`, его родитель `Notify Org Parent`) и шаблон оценки «Autotest Evaluation Template».
 
 **Команды основной организации:** «Autotest Team Primary» (Primary Team Athlete), «Autotest Team Athlete» (первая команда организации, её создаёт регистрация; атлетов в неё не добавляем и не оцениваем), «Autotest Team Evaluated» (Evaluated Athlete: его оценивают тесты 12-evaluations), «Autotest Team Workout» (Workout Athlete: его оценивает тест 71563 — своя команда, чтобы Submit двух групп 12-evaluations шли параллельно), «Autotest Team First» (First Team Athlete) и «Autotest Team B» (Second Athlete) — дети Pair Parent Two, их никто не оценивает, «Autotest Team Two Orgs». **В каждой оцениваемой команде ровно один атлет:** Submit оценивает всю команду, а таблица оценки показывает по колонке и кнопке «Add +» на атлета; Page Object оценок рассчитан на одну колонку. Вторая организация — «Autotest Team C».
 
@@ -57,6 +57,9 @@
 | `owner-users` | Users Org Owner | owner «Ankor Autotests Users» (`loginAs('usersOwner')`) |
 | `athlete-users` | Users Org Athlete | athlete «Ankor Autotests Users»: к нему тест создания родителя привязывает родителя |
 | `athlete-joined` | Joined Code Athlete | athlete «Ankor Autotests Users», команда Join Codes; зарегистрирован по постоянному исчерпанному join-коду (71083), не удалять |
+| `owner-notify` | Notify Org Owner | owner «Ankor Autotests Notifications» (`loginAs('notifyOwner')`) |
+| `athlete-notify` | Notify Org Athlete | athlete «Ankor Autotests Notifications», команда Notify: его оценивает группа 16-notifications (по Submit за прогон) |
+| `parent-notify` | Notify Org Parent | родитель `athlete-notify` |
 | `coach-users` | Users Org Coach | coach «Ankor Autotests Users» (`loginAs('usersCoach')`): под ним coach создаёт пользователей (71149) |
 | `forgot-password-users` | Forgot Password | coach «Ankor Autotests Users» для 70943: тест меняет ему пароль и возвращает общий |
 | `owner-edit-org` | Edit Org Owner | owner «Ankor Autotests Edit» |

@@ -28,11 +28,11 @@
 
 | Feature | Кейсов | ✅ | ⏭️ | ❌ |
 |---|---|---|---|---|
-| Ankor - 1 version | 179 | 104 | 4 | 71 |
+| Ankor - 1 version | 179 | 111 | 4 | 64 |
 | 2 version | 52 | 6 | 0 | 46 |
 | (автоматический кейс) | 1 | 1 | 0 | 0 |
-| **Всего** | **232** | **111** | **4** | **117** |
-| ⭐ Основная регрессия | 90 | 76 | 4 | 10 |
+| **Всего** | **232** | **118** | **4** | **110** |
+| ⭐ Основная регрессия | 90 | 82 | 4 | 4 |
 
 ## Ankor - 1 version
 
@@ -83,7 +83,7 @@
 | 71849 | Copy | ✅ | Easy Join Codes (owner/14-easy-join) |
 | 71850 | Delete code | ✅ | Easy Join Codes (owner/14-easy-join) |
 
-### Evaluation (10/12)
+### Evaluation (12/12)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
@@ -95,12 +95,12 @@
 | 71561 | ⭐ Просмотр not submitted evaluation | ✅ | owner/12-evaluations.spec.ts |
 | 71562 | ⭐ После submit генерируется evaluation report | ✅ | owner/12-evaluations.spec.ts |
 | 71563 | ⭐ После submit генерируется персонализированный workout | ✅ | owner/12-evaluations.spec.ts |
-| 71564 | ⭐ После submit атлет получает notification и email | ❌ |  |
-| 71565 | ⭐ После submit родитель атлета получает notification и email | ❌ |  |
+| 71564 | ⭐ После submit атлет получает notification и email | ✅ | owner/16-notifications.spec.ts — после Submit атлет получает уведомление и письмо со ссылкой на отчёт (организация Notifications) |
+| 71565 | ⭐ После submit родитель атлета получает notification и email | ✅ | owner/16-notifications.spec.ts — то же для родителя |
 | 71567 | ⭐ View evaluation | ✅ | owner/12-evaluations.spec.ts |
 | 71600 | ⭐ Edit evaluation | ✅ | owner/12-evaluations.spec.ts |
 
-### Evaluation report (4/6)
+### Evaluation report (6/6)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
@@ -108,8 +108,8 @@
 | 71602 | ⭐ Parent видит отчёты привязанных к нему атлетов | ✅ | parent/17-evaluation-reports.spec.ts |
 | 71603 | ⭐ Coach/Administrator/Owner видят все завершённые отчёты организации | ✅ | owner/17-evaluation-reports.spec.ts, coach/17-evaluation-reports.spec.ts |
 | 71604 | ⭐ Родитель нескольких атлетов может перейти к отчётам конкретного ребёнка | ✅ | parent/17-evaluation-reports.spec.ts (Parent Multi — tests/setup) |
-| 71605 | Переход по deep-link из уведомления/письма открывает отчёт напрямую | ❌ |  |
-| 71606 | ⭐ Переход по deep-link из уведомления/письма открывает отчёт напрямую родителя | ❌ |  |
+| 71605 | Переход по deep-link из уведомления/письма открывает отчёт напрямую | ✅ | owner/16-notifications.spec.ts — атлет открывает отчёт по ссылке из письма |
+| 71606 | ⭐ Переход по deep-link из уведомления/письма открывает отчёт напрямую родителя | ✅ | owner/16-notifications.spec.ts — родитель открывает отчёт по ссылке из письма |
 
 ### Login (22/26)
 
@@ -153,18 +153,18 @@
 | 72065 | ⭐ Deactivate | ✅ | owner/15-manage-users.spec.ts |
 | 74184 | ⭐ Edit email | ✅ | owner/15-manage-users.spec.ts |
 
-### Notification / email (5/8)
+### Notification / email (8/8)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
 | 71824 | ⭐ Invation athlete | ✅ | coach/16-notifications.spec.ts — уведомление создателю кода (coach), deep link на профиль атлета |
 | 71825 | ⭐ Invation coach | ✅ | owner/16-notifications.spec.ts — уведомление создателю кода (owner), deep link на профиль тренера |
-| 71826 | ⭐ Evaluation reports | ❌ |  |
+| 71826 | ⭐ Evaluation reports | ✅ | owner/16-notifications.spec.ts — уведомление атлету и родителю, deep link открывает отчёт; шаг owner не выполняется (owner, отправивший оценку, уведомления не получает) — TODO в тесте |
 | 71827 | ⭐ Shared practice plans | ✅ | owner/16-notifications.spec.ts — уведомление атлету и родителю о приглашении в план, deep link открывает план |
 | 71828 | ⭐ welcome email | ✅ | owner/16-notifications.spec.ts — welcome email после регистрации по коду и после ручного добавления |
-| 71829 | ⭐ Evaluation reports | ❌ |  |
+| 71829 | ⭐ Evaluation reports | ✅ | owner/16-notifications.spec.ts — атлету и родителю приходят письма со ссылкой на один отчёт |
 | 71830 | ⭐ shared plan | ✅ | owner/13-plans.spec.ts |
-| 71831 | ⭐ Forgot email | ❌ |  |
+| 71831 | ⭐ Forgot email | ✅ | письмо Forgot password проверяет owner/01-signin.spec.ts (70943 — тот же сценарий) |
 
 ### Organization Profile (4/4)
 

@@ -106,6 +106,15 @@ export const PEOPLE = {
   usersJoinedAthlete: person('athlete-joined', 'Joined Code', 'Athlete'),
   /** Коуч организации пользователей для проверки восстановления пароля (70943): тест меняет ему пароль и возвращает прежний */
   forgotPasswordUser: person('forgot-password-users', 'Forgot', 'Password'),
+  /**
+   * Owner организации для тестов уведомлений и писем после Submit оценки (16-notifications): Submit неудаляем и копится на
+   * каждом прогоне, поэтому отчёты уходят в отдельную организацию и не забивают списки отчётов других тестов
+   */
+  notifyOwner: person('owner-notify', 'Notify Org', 'Owner'),
+  /** Атлет организации уведомлений: его оценивает группа 16-notifications */
+  notifyAthlete: person('athlete-notify', 'Notify Org', 'Athlete'),
+  /** Родитель атлета организации уведомлений */
+  notifyParent: person('parent-notify', 'Notify Org', 'Parent'),
   /** Owner организации, которую переименовывает sysadmin/04-organization */
   editOrgOwner: person('owner-edit-org', 'Edit Org', 'Owner'),
   /** Owner второй организации — для пользователей с членством в двух организациях */
@@ -141,6 +150,8 @@ export const CREDENTIALS = {
   usersOwner: { email: PEOPLE.usersOwner.email, password: sharedTestPassword() },
   /** Coach организации пользователей (см. PEOPLE.usersCoach) */
   usersCoach: { email: PEOPLE.usersCoach.email, password: sharedTestPassword() },
+  /** Owner организации уведомлений (см. PEOPLE.notifyOwner) */
+  notifyOwner: { email: PEOPLE.notifyOwner.email, password: sharedTestPassword() },
 };
 
 /* ======================== Stand data ======================== */
@@ -177,6 +188,8 @@ export const STAND = {
     editOrg: 'Autotest Team Edit',
     /** Команда организации пользователей; регистрация организации создаёт её первой */
     users: 'Autotest Team Users',
+    /** Команда организации уведомлений: её единственный атлет получает уведомления после Submit */
+    notify: 'Autotest Team Notify',
     /** Команда постоянных join-кодов (просроченный и исчерпанный) и тестов кодов: коды привязаны к команде, чужие команды не портим */
     joinCodes: 'Autotest Team Join Codes',
   },
@@ -298,6 +311,8 @@ export const ORGANIZATIONS = {
   },
   /** Организация для тестов создания пользователей и регистраций (owner — PEOPLE.usersOwner) */
   users: { name: 'Ankor Autotests Users', sport: STAND.sport },
+  /** Организация для тестов уведомлений и писем после Submit оценки (owner — PEOPLE.notifyOwner) */
+  notifications: { name: 'Ankor Autotests Notifications', sport: STAND.sport },
   /** Вторая организация: в ней же состоят twoOrgsAthlete и twoOrgsParent (членство в двух организациях) */
   second: {
     name: 'Ankor Autotests Second',
