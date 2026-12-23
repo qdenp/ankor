@@ -219,6 +219,11 @@ export class PlanPage extends BasePage {
     return this.page.getByRole('heading', { name, exact: true });
   }
 
+  /** Сегменты открытого плана (детали; это элементы списка, не таблица): номер, дрилл с заметками, длительность — по порядку */
+  get segmentRows(): Locator {
+    return this.page.getByRole('listitem').filter({ has: this.page.getByRole('button', { name: 'View video' }) });
+  }
+
   /** Кликнуть Invite Users в деталях плана */
   async inviteUsers(): Promise<void> {
     await this.inviteUsersButton.click();

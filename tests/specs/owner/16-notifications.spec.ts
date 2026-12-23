@@ -9,9 +9,10 @@ import { EasyJoinPage } from '../../pages/easy-join-page';
 import { NotificationsPage } from '../../pages/notifications-page';
 import { CREDENTIALS, PEOPLE, PLANS, STAND, TIMEOUTS, sharedTestPassword } from '../../config';
 import { deactivateCreatedUser } from '../../helpers/deactivate-user';
-import type { Browser, BrowserContext, Page } from '@playwright/test';
+import type { Browser } from '@playwright/test';
 import { createFamily, newFamily } from '../../helpers/family';
 import { findLink, waitForEmail } from '../../helpers/mailbox';
+import { openSession } from '../../helpers/session';
 import { newMember, registerAthleteByCode, registerCoachByCode } from '../../helpers/register-by-code';
 
 /**
@@ -204,17 +205,6 @@ const NOTIFY_ACCOUNTS = {
   owner: CREDENTIALS.notifyOwner,
   coach: CREDENTIALS.notifyCoach,
 };
-
-/** Войти формой под аккаунтом в отдельном контексте (сессии ролей тестов не трогаются) */
-async function openSession(browser: Browser, baseURL: string | undefined, account: { email: string; password: string }): Promise<{ context: BrowserContext; tab: Page }> {
-  const context = await browser.newContext({ baseURL });
-  const tab = await context.newPage();
-  const signInPage = new SignInPage(tab);
-  await signInPage.goto();
-  await signInPage.login(account.email, account.password);
-  await expect(new HomePage(tab).navHome, 'The user should be signed in').toBeVisible({ timeout: TIMEOUTS.long * 2 });
-  return { context, tab };
-}
 
 /** Id отчёта в адресе `/reports/evaluation-reports/<id>`: по нему находится именно уведомление этого Submit (уведомления прошлых прогонов копятся) */
 function reportIdOf(url: string): string {

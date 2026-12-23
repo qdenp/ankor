@@ -1,7 +1,11 @@
 import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { PlanPage } from '../../pages/plan-page';
-import { PLANS, TIMEOUTS } from '../../config';
+import { CREDENTIALS, PEOPLE, PLANS, STAND, TIMEOUTS, sharedTestPassword, tempEmail } from '../../config';
+import { AthletePage } from '../../pages/athlete-page';
+import { deactivateCreatedUser } from '../../helpers/deactivate-user';
+import { findLink, waitForEmail } from '../../helpers/mailbox';
+import { openSession } from '../../helpers/session';
 import { recallEntity, rememberEntity } from '../../helpers/test-data-store';
 
 /**
@@ -74,16 +78,6 @@ test.describe('Athlete Plan Tests', () => {
     await expect(planPage.prebuiltCheckbox, 'Prebuilt checkbox should not be visible for athlete').toBeHidden();
 
     await planPage.cancelButton.click();
-  });
-
-  /**
-   * TC-71717 View invited plan as athlete — кейс начинается с письма-приглашения, письма не проверяем (AGENTS §10).
-   * TODO(71717): шаги после письма (открыть план из Invited: название, duration, drills и их порядок; редактирование
-   * запрещено — для плана «Athlete Invited Plan» уже есть 72609) можно оформить отдельным тестом, если кейс разрешат сократить.
-   */
-  test('athlete views invited plan opened from the invite email', async () => {
-    await allure.allureId('71717');
-    test.skip(true, 'TODO(71717): case starts from an invite email; emails are not checked (AGENTS §10)');
   });
 });
 
@@ -182,5 +176,79 @@ test.describe('Athlete Plan Duplicate', () => {
     await planPage.goToPrebuilt();
     await planPage.search(PLANS.prebuilt.name);
     await expect(planPage.getPlanCard(PLANS.prebuilt.name), 'Prebuilt plan should be listed').toBeVisible({ timeout: TIMEOUTS.long });
+  });
+});
+
+/**
+ * 71717 начинается с письма-приглашения, а приглашать нужно того, кого в план ещё не приглашали (повторное приглашение письма
+ * не шлёт): свежий атлет организации пользователей и постоянный план `PLANS.usersInvited`. Группа без ретраев: создаётся
+ * неудаляемый атлет, деактивируется в finally.
+ */
+test.describe('Athlete Invited Plan Email', () => {
+  test.describe.configure({ retries: 0 });
+  test.setTimeout(TIMEOUTS.long * 8);
+
+  /**
+   * 71717 View invited plan as athlete
+   * [precondition] Пригласить атлета в план (в кейсе приглашает коуч; здесь owner — права приглашающего на шаги атлета не влияют)
+   * [step 1] Атлет получает письмо-приглашение → [step 2] ссылка из письма открывает план: название, duration, дриллы и их порядок
+   * как у приглашающего → [step 3] редактирование запрещено → [step 4] план появился в Plans > Invited
+   */
+  test('athlete views invited plan opened from the invite email', async ({ browser, baseURL }) => {
+    await allure.allureId('71717');
+    const plan = PLANS.usersInvited;
+    const stamp = Date.now();
+    const athlete = {
+      firstName: `Invited${stamp}`,
+      lastName: 'Athlete',
+      email: tempEmail('athlete', stamp),
+      password: sharedTestPassword(),
+    };
+    let created = false;
+    const owner = await openSession(browser, baseURL, CREDENTIALS.usersOwner);
+
+    try {
+      const ownerPlans = new PlanPage(owner.tab);
+      await new AthletePage(owner.tab).goto();
+      await new AthletePage(owner.tab).createAthlete({ ...athlete, confirmPassword: athlete.password, graduationYear: STAND.graduationYear, team: STAND.teams.users, gender: 'Male' });
+      created = true;
+
+      await ownerPlans.goto();
+      await ownerPlans.search(plan.name);
+      await ownerPlans.viewPlan(plan.name);
+      await expect(ownerPlans.segmentRows.first()).toBeVisible({ timeout: TIMEOUTS.long });
+      const expectedSegments = await ownerPlans.segmentRows.allTextContents();
+      const sharedAt = new Date();
+      await ownerPlans.inviteUser(`${athlete.firstName} ${athlete.lastName}`);
+
+      // [step 1] письмо-приглашение
+      const mail = await waitForEmail({ to: athlete.email, since: sharedAt, subject: "You've been invited to a practice plan" });
+      expect(mail.text).toContain(`${PEOPLE.usersOwner.name} shared the practice plan "${plan.name}" with you`);
+
+      const athleteSession = await openSession(browser, baseURL, athlete);
+      try {
+        const athletePlans = new PlanPage(athleteSession.tab);
+        // [step 2] ссылка открывает план: название, длительность и порядок дриллов совпадают с планом приглашающего
+        await athleteSession.tab.goto(findLink(mail, '/practice-plans/'));
+        await expect(athletePlans.getPlanDetailHeading(plan.name), 'The link should open the invited plan').toBeVisible({ timeout: TIMEOUTS.long });
+        await expect(athletePlans.segmentRows, 'Drills, durations and their order should match the inviter plan').toHaveText(expectedSegments);
+
+        // [step 3] редактирование запрещено
+        await expect(athletePlans.planDetailEditButton, 'Athlete cannot edit the invited plan').toBeHidden();
+
+        // [step 4] план появился в Plans > Invited
+        await athletePlans.goto();
+        await athletePlans.goToInvited();
+        await expect(athletePlans.getPlanCard(plan.name), 'The plan should appear in Invited').toBeVisible({ timeout: TIMEOUTS.long });
+      } finally {
+        await athleteSession.context.close();
+      }
+    } finally {
+      try {
+        if (created) await deactivateCreatedUser(browser, baseURL, athlete.email);
+      } finally {
+        await owner.context.close();
+      }
+    }
   });
 });
