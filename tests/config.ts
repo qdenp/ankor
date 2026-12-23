@@ -100,6 +100,9 @@ export const PEOPLE = {
   usersOwner: person('owner-users', 'Users Org', 'Owner'),
   /** Атлет организации пользователей: к нему привязывает родителя тест создания родителя (71252) */
   usersAthlete: person('athlete-users', 'Users Org', 'Athlete'),
+  /** Два атлета для 71254 (родитель с двумя атлетами): отдельные, чтобы родитель, которого создаёт тест, не мешал 07-parents */
+  usersSiblingOne: person('athlete-sibling-one', 'Users Org', 'Sibling One'),
+  usersSiblingTwo: person('athlete-sibling-two', 'Users Org', 'Sibling Two'),
   /** Коуч организации пользователей: под ним тесты, где coach создаёт пользователей (71149) */
   usersCoach: person('coach-users', 'Users Org', 'Coach'),
   /** Атлет, зарегистрированный по постоянному исчерпанному join-коду (STAND.joinCodes, 71083): его регистрация исчерпала лимит кода */
