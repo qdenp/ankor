@@ -75,7 +75,7 @@ test.describe('Owner Evaluation Tests', () => {
 
     await createDraft(evaluationPage, SKILL1, 3);
 
-    await expect(evaluationPage.tableRows.filter({ hasText: 'In Progress' }).first()).toBeVisible({ timeout: TIMEOUTS.long });
+    await expect(evaluationPage.getNewestDraft(TEAM_NAME)).toBeVisible({ timeout: TIMEOUTS.long });
   });
 
   /**
@@ -94,13 +94,13 @@ test.describe('Owner Evaluation Tests', () => {
     for (const column of ['Created', 'Team', 'Scorecard', 'Status']) {
       await expect(header, `Column ${column}`).toContainText(column, { ignoreCase: true });
     }
-    const draft = evaluationPage.tableRows.filter({ hasText: 'In Progress' }).first();
+    const draft = evaluationPage.getNewestDraft(TEAM_NAME);
     await expect(draft).toContainText(TEAM_NAME);
     await expect(draft).toContainText(TEMPLATE_NAME);
 
     // [step 2.2]
     await expect(draft.getByRole('button', { name: 'View' })).toBeVisible();
-    await evaluationPage.openNewestDraftMenu();
+    await evaluationPage.openNewestDraftMenu(TEAM_NAME);
     await expect(evaluationPage.editMenuItem).toBeVisible();
     await expect(evaluationPage.deleteMenuItem).toBeVisible();
     await evaluationPage.closeMenu();
@@ -166,7 +166,7 @@ test.describe('Owner Evaluation Tests', () => {
     await evaluationPage.waitForSubmitEnabled();
 
     await evaluationPage.saveAsDraft();
-    await expect(evaluationPage.tableRows.filter({ hasText: 'In Progress' }).first()).toBeVisible({ timeout: TIMEOUTS.long });
+    await expect(evaluationPage.getNewestDraft(TEAM_NAME)).toBeVisible({ timeout: TIMEOUTS.long });
   });
 
   /**
@@ -181,7 +181,7 @@ test.describe('Owner Evaluation Tests', () => {
     await createDraft(evaluationPage, SKILL2, 4);
 
     // [step 2]
-    await evaluationPage.openNewestDraftView();
+    await evaluationPage.openNewestDraftView(TEAM_NAME);
     await expect(evaluationPage.scorecardHeading).toBeVisible();
     await expect(evaluationPage.teamHeading).toBeVisible();
     await expect(evaluationPage.athletesEvaluatedHeading).toBeVisible();
@@ -208,22 +208,22 @@ test.describe('Owner Evaluation Tests', () => {
     await createDraft(evaluationPage, SKILL2, 4);
 
     // [step 2-4]
-    await evaluationPage.openNewestDraftEdit();
+    await evaluationPage.openNewestDraftEdit(TEAM_NAME);
     await evaluationPage.updateCategoryRating(5);
     await evaluationPage.backToList();
 
     // [step 4.1]
-    await evaluationPage.openNewestDraftView();
+    await evaluationPage.openNewestDraftView(TEAM_NAME);
     await expect(evaluationPage.getCategoryRow(category)).toContainText('4');
     await evaluationPage.backToList();
 
     // [step 5-6]
-    await evaluationPage.openNewestDraftEdit();
+    await evaluationPage.openNewestDraftEdit(TEAM_NAME);
     await evaluationPage.updateCategoryRating(5);
     await evaluationPage.saveAsDraft();
 
     // [step 6.1]
-    await evaluationPage.openNewestDraftView();
+    await evaluationPage.openNewestDraftView(TEAM_NAME);
     await expect(evaluationPage.getCategoryRow(category)).toContainText('5');
   });
 

@@ -383,24 +383,29 @@ export class EvaluationPage extends BasePage {
     return this.tableRows.filter({ hasText: categoryName });
   }
 
-  /** Открыть просмотр самого нового черновика (In Progress) из списка */
-  async openNewestDraftView(): Promise<void> {
-    await this.tableRows.filter({ hasText: 'In Progress' }).first().getByRole('button', { name: 'View' }).click();
+  /** Самый новый черновик (In Progress) команды: список общий для организации, черновики соседних групп (другие команды) не берём */
+  getNewestDraft(team: string): Locator {
+    return this.tableRows.filter({ hasText: 'In Progress' }).filter({ hasText: team }).first();
+  }
+
+  /** Открыть просмотр самого нового черновика команды из списка */
+  async openNewestDraftView(team: string): Promise<void> {
+    await this.getNewestDraft(team).getByRole('button', { name: 'View' }).click();
     await expect(this.viewEvaluationHeading).toBeVisible({ timeout: TIMEOUTS.long });
     await this.waitForLoading();
   }
 
-  /** Открыть редактирование самого нового черновика через More actions → Edit */
-  async openNewestDraftEdit(): Promise<void> {
-    await this.tableRows.filter({ hasText: 'In Progress' }).first().getByRole('button', { name: 'More actions' }).click();
+  /** Открыть редактирование самого нового черновика команды через More actions → Edit */
+  async openNewestDraftEdit(team: string): Promise<void> {
+    await this.getNewestDraft(team).getByRole('button', { name: 'More actions' }).click();
     await this.editMenuItem.click();
     await expect(this.editEvaluationHeading).toBeVisible({ timeout: TIMEOUTS.long });
     await this.waitForLoading();
   }
 
-  /** Открыть меню действий (⋮) самого нового черновика — в нём Edit и Delete */
-  async openNewestDraftMenu(): Promise<void> {
-    await this.tableRows.filter({ hasText: 'In Progress' }).first().getByRole('button', { name: 'More actions' }).click();
+  /** Открыть меню действий (⋮) самого нового черновика команды — в нём Edit и Delete */
+  async openNewestDraftMenu(team: string): Promise<void> {
+    await this.getNewestDraft(team).getByRole('button', { name: 'More actions' }).click();
   }
 
   /** Закрыть открытое меню действий без выбора пункта */
