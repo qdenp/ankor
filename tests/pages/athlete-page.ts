@@ -1,6 +1,14 @@
-import { Page, Locator, expect } from '@playwright/test';
+import { Page, Locator, Download, expect } from '@playwright/test';
 import { BasePage } from './base-page';
 import { TIMEOUTS } from '../config';
+
+/** Содержимое скачанного файла как текст */
+async function readDownload(download: Download): Promise<string> {
+  const stream = await download.createReadStream();
+  let text = '';
+  for await (const chunk of stream) text += chunk.toString();
+  return text;
+}
 
 /**
  * Page Object для страницы Athletes.
@@ -36,6 +44,8 @@ export class AthletePage extends BasePage {
   readonly importDialog: Locator;
   readonly chooseCsvButton: Locator;
   readonly importConfirmButton: Locator;
+  /** Сообщение окна импорта об отклонённых строках: «N athletes couldn’t be added…» */
+  readonly importRejectedMessage: Locator;
 
   // Просмотр атлета (Athlete Details)
   readonly detailsHeading: Locator;
@@ -87,6 +97,7 @@ export class AthletePage extends BasePage {
     this.importDialog = page.getByRole('dialog', { name: 'Import athletes' });
     this.chooseCsvButton = this.importDialog.getByRole('button', { name: 'Choose CSV file' });
     this.importConfirmButton = this.importDialog.getByRole('button', { name: 'Import', exact: true });
+    this.importRejectedMessage = this.importDialog.getByText(/couldn.t be added/i);
   }
 
   /**
@@ -96,15 +107,12 @@ export class AthletePage extends BasePage {
    * с причинами — тогда метод скачивает его и падает с его содержимым (иначе причину не узнать).
    */
   async importAthletesCsv(fileName: string, csv: string): Promise<void> {
-    await this.importButton.click();
-    await expect(this.importDialog).toBeVisible();
-    const [chooser] = await Promise.all([this.page.waitForEvent('filechooser'), this.chooseCsvButton.click()]);
-    await chooser.setFiles({ name: fileName, mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
+    await this.chooseImportFile(fileName, csv);
     await expect(this.importConfirmButton).toBeEnabled();
     await this.importConfirmButton.click();
     // Итог: окно закрылось (всё импортировано) или осталось с сообщением об отклонённых строках. Ждём, пока состояние
     // станет одним из двух (пока идёт импорт, окно открыто без сообщения), и только потом выбираем ветку
-    const rejected = this.importDialog.getByText(/couldn.t be added/i);
+    const rejected = this.importRejectedMessage;
     await expect
       .poll(async () => ((await rejected.isVisible()) ? 'rejected' : (await this.importDialog.isVisible()) ? 'running' : 'done'), {
         message: 'Import should finish',
@@ -112,18 +120,45 @@ export class AthletePage extends BasePage {
       })
       .not.toBe('running');
     if (await rejected.isVisible()) {
-      const [download] = await Promise.all([this.page.waitForEvent('download'), this.importDialog.getByText('Download', { exact: true }).click()]);
-      const failedRows = await new Promise<string>((resolve, reject) => {
-        download.createReadStream().then((stream) => {
-          let text = '';
-          stream.on('data', (chunk) => (text += chunk.toString()));
-          stream.on('end', () => resolve(text));
-          stream.on('error', reject);
-        }, reject);
-      });
-      throw new Error(`Athletes import rejected rows:\n${failedRows}`);
+      throw new Error(`Athletes import rejected rows:\n${await this.downloadFailedRows()}`);
     }
     await this.waitForLoading();
+  }
+
+  /** Открыть окно импорта и выбрать файл (файл проверяется сразу при выборе: ошибка показывается в окне, Import недоступна) */
+  async chooseImportFile(fileName: string, content: string, mimeType = 'text/csv'): Promise<void> {
+    await this.importButton.click();
+    await expect(this.importDialog).toBeVisible();
+    const [chooser] = await Promise.all([this.page.waitForEvent('filechooser'), this.chooseCsvButton.click()]);
+    await chooser.setFiles({ name: fileName, mimeType, buffer: Buffer.from(content, 'utf8') });
+  }
+
+  /** Сообщение в окне импорта по тексту (ошибка выбранного файла и т. п.) */
+  getImportMessage(text: string | RegExp): Locator {
+    return this.importDialog.getByText(text);
+  }
+
+  /**
+   * Нажать Import на выбранном файле с отклонёнными строками: ждёт сообщение «N athletes couldn't be added» и возвращает
+   * скачанный по ссылке Download CSV с причинами (строки отклонённых атлетов + колонка error). Строки, прошедшие проверку, импортируются
+   */
+  async importAndReadFailedRows(): Promise<string> {
+    await expect(this.importConfirmButton).toBeEnabled();
+    await this.importConfirmButton.click();
+    await expect(this.importRejectedMessage, 'Import should report rejected rows').toBeVisible({ timeout: TIMEOUTS.long * 2 });
+    return this.downloadFailedRows();
+  }
+
+  /** Скачать CSV с отклонёнными строками по ссылке Download в окне импорта */
+  private async downloadFailedRows(): Promise<string> {
+    const [download] = await Promise.all([this.page.waitForEvent('download'), this.importDialog.getByText('Download', { exact: true }).click()]);
+    return readDownload(download);
+  }
+
+  /** Нажать Download CSV template в окне импорта: возвращает имя и содержимое скачанного шаблона */
+  async downloadImportTemplate(): Promise<{ fileName: string; content: string }> {
+    const [download] = await Promise.all([this.page.waitForEvent('download'), this.importDialog.getByText('Download CSV template').click()]);
+    return { fileName: download.suggestedFilename(), content: await readDownload(download) };
   }
 
   /** Переход на страницу Athletes */
