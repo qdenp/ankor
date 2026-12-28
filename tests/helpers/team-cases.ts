@@ -56,8 +56,8 @@ export async function checkInactiveTeam(page: Page, role: string): Promise<void>
   let teamMayExist = false;
   await teamPage.goto();
   try {
-    teamMayExist = true;
     await teamPage.createTeam({ name, active: false });
+    teamMayExist = true;
     await teamPage.search(name);
     await expect(teamPage.getTeamRow(name), 'The team should be listed').toBeVisible({ timeout: TIMEOUTS.long });
     await expect(teamPage.getTeamRow(name), 'The team should be marked Inactive').toContainText('Inactive');
@@ -74,10 +74,12 @@ export async function checkDeletedTeamIsGone(page: Page, role: string): Promise<
   const teamPage = new TeamPage(page);
   const easyJoinPage = new EasyJoinPage(page);
   const name = teamName(role);
+  let created = false;
   let deleted = false;
   await teamPage.goto();
   try {
     await teamPage.createTeam({ name, active: true });
+    created = true;
     await teamPage.search(name);
     await expect(teamPage.getTeamRow(name), 'The team should be listed before deleting').toBeVisible({ timeout: TIMEOUTS.long });
 
@@ -99,6 +101,6 @@ export async function checkDeletedTeamIsGone(page: Page, role: string): Promise<
     await expect(easyJoinPage.getTeamOption(STAND.teams.main), 'Other teams should still be offered').toBeVisible();
     await expect(easyJoinPage.getTeamOption(name), 'The deleted team should not be offered').toBeHidden();
   } finally {
-    if (!deleted) await cleanupTeam(teamPage, name);
+    if (created && !deleted) await cleanupTeam(teamPage, name);
   }
 }

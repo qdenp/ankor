@@ -117,8 +117,15 @@ export class SkillPage extends BasePage {
     await this.page.getByRole('option', { name: category, exact: true }).click();
   }
 
+  /** Название (aria-label) первой карточки списка: по нему видно, что страница сменилась */
+  async getFirstCardName(): Promise<string | null> {
+    return this.cards.first().getAttribute('aria-label');
+  }
+
   /** Число skills из заголовка списка: «(103)» → 103 */
   async getResultCount(): Promise<number> {
+    // Счётчик читаем, когда список уже показан: пока он грузится, в заголовке может быть 0 или прежнее число
+    await expect(this.cards.first()).toBeVisible({ timeout: TIMEOUTS.long });
     const text = await this.resultCount.first().innerText();
     return Number(text.replace(/\D/g, ''));
   }
