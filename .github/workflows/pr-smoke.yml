@@ -1,0 +1,60 @@
+# Смоук на стенде при правке общих файлов (AGENTS.md §2): домашние страницы и права всех ролей.
+# Эти спеки ничего не создают (кроме команды в sysadmin/90, её тест удаляет сам), идут 2–5 минут (16 тестов).
+# Запускается только когда PR меняет общие файлы; настоящие секреты стенда — как в playwrightMain.yml.
+# Секреты не отдаются PR из форков, поэтому job пропускается для них.
+name: PR smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/pages/**'
+      - 'tests/helpers/**'
+      - 'tests/fixtures.ts'
+      - 'tests/config.ts'
+      - 'playwright.config.ts'
+      - 'package.json'
+      - '.github/workflows/pr-smoke.yml'
+
+# Стенд и тестовые пользователи общие с полным прогоном: два прогона одновременно выбивают друг друга (logout в 99-auth)
+concurrency:
+  group: ankor-stand
+  cancel-in-progress: false
+
+env:
+  ANKOR_MAIL_ADDRESS: ${{ secrets.ANKOR_MAIL_ADDRESS }}
+  ANKOR_TEST_PASSWORD: ${{ secrets.ANKOR_TEST_PASSWORD }}
+  ANKOR_MAIL_APP_PASSWORD: ${{ secrets.ANKOR_MAIL_APP_PASSWORD }}
+  ANKOR_SYSADMIN_EMAIL: ${{ secrets.ANKOR_SYSADMIN_EMAIL }}
+  ANKOR_SYSADMIN_PASSWORD: ${{ secrets.ANKOR_SYSADMIN_PASSWORD }}
+
+jobs:
+  smoke:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install chromium --with-deps
+
+      - name: Smoke (02-homepage, 90-permissions of all roles)
+        # Без allure-playwright: результаты смоука в TestOps не уходят
+        run: npx playwright test 02-homepage 90-permissions --reporter=list
+
+      - name: Upload traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-results-${{ github.run_number }}
+          path: test-results/
+          retention-days: 7
