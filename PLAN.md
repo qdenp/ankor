@@ -290,9 +290,9 @@
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
 | 71851 | ⭐ Create team | ✅ | owner/08-teams.spec.ts |
-| 71852 | Create team non lacrose | ✅⚠️ | owner/08-teams.spec.ts — поля Sport в форме нет (расхождение с кейсом) |
-| 71854 | Create inactive | ✅ | owner/08-teams.spec.ts — неактивная команда, статус Inactive в таблице |
-| 71855 | Delete team | ✅ | owner/08-teams.spec.ts — удалённой команды нет в Teams и в выборе команды Easy Join; роль owner |
+| 71852 | Create team non lacrose | ✅⚠️ | owner/08-teams.spec.ts — поля Sport в форме нет (расхождение с кейсом); роли: owner, admin, coach |
+| 71854 | Create inactive | ✅ | owner/08-teams.spec.ts — неактивная команда, статус Inactive в таблице; роли: owner, admin, coach |
+| 71855 | Delete team | ✅ | owner/08-teams.spec.ts — удалённой команды нет в Teams и в выборе команды Easy Join; роли: owner, admin, coach |
 | 71856 | Delete team with athlete and code | ❌ |  |
 
 ## 2 version
