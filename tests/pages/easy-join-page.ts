@@ -66,6 +66,23 @@ export class EasyJoinPage extends BasePage {
     return all.map((text) => text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/)?.[0]).filter((code): code is string => !!code);
   }
 
+  /** Открыть форму New Join Code и дождаться списка команд */
+  async openNewJoinCodeForm(): Promise<void> {
+    await this.newJoinCodeButton.click();
+    await expect(this.newJoinCodeHeading).toBeVisible();
+    await expect(this.teamSelect).toBeEnabled({ timeout: TIMEOUTS.long });
+  }
+
+  /** Открыть выпадающий список команд формы New Join Code */
+  async openTeamOptions(): Promise<void> {
+    await this.teamSelect.click();
+  }
+
+  /** Команда в списке выбора формы New Join Code (по подстроке имени) */
+  getTeamOption(name: string): Locator {
+    return this.page.getByRole('option', { name });
+  }
+
   /** Заполнить форму New Join Code (поля, которые не заданы, остаются со значениями по умолчанию) */
   async fillJoinCodeForm(params: { team: string; maxUses?: number; expiresAt?: string }): Promise<void> {
     await expect(this.teamSelect).toBeEnabled({ timeout: TIMEOUTS.long });
