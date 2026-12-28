@@ -10,6 +10,7 @@ import { TIMEOUTS } from '../config';
 export class DrillPage extends BasePage {
   readonly heading: Locator;
   readonly newDrillButton: Locator;
+  readonly searchInput: Locator;
   readonly createButton: Locator;
 
   // Form fields
@@ -25,10 +26,7 @@ export class DrillPage extends BasePage {
   readonly visibilitySelect: Locator;
 
   // Skill mapping
-  readonly addSkillMappingButton: Locator;
-  readonly skillMappingPopup: Locator;
-  readonly skillMappingPopupTitle: Locator;
-  readonly doneButton: Locator;
+  readonly skillsSelect: Locator;
 
   // Table
   readonly tableRows: Locator;
@@ -52,6 +50,8 @@ export class DrillPage extends BasePage {
       page.getByRole('button', { name: 'Save' })
     );
 
+    this.searchInput = page.getByRole('textbox', { name: 'Search drills' });
+
     // Form fields — duration/players/age are spinbuttons, not textboxes
     this.nameInput = page.getByRole('textbox', { name: 'Drill name' });
     this.descriptionInput = page.getByRole('textbox', { name: 'Description' });
@@ -65,17 +65,7 @@ export class DrillPage extends BasePage {
     this.visibilitySelect = page.getByRole('combobox', { name: /visibility/i });
 
     // Skill mapping
-    this.addSkillMappingButton = page.getByRole('button', { name: /add.*skill|Add skill/i }).first();
-    this.skillMappingPopup = page.getByRole('dialog', { name: /select.*skill|skill mapping/i }).or(
-      page.getByRole('dialog', { name: /skills/i })
-    );
-    this.skillMappingPopupTitle = page.getByRole('heading', { name: /select.*skill|skill mapping/i }).or(
-      page.getByRole('heading', { name: /skills/i })
-    );
-    this.doneButton = page.getByRole('button', { name: 'Done' }).or(
-      page.getByRole('button', { name: 'Save' })
-    );
-
+    this.skillsSelect = page.getByRole('combobox', { name: 'Skills' });
     // Table
     this.tableRows = page.getByRole('row');
 
@@ -96,6 +86,12 @@ export class DrillPage extends BasePage {
   async clickNewDrill(): Promise<void> {
     await this.newDrillButton.click();
     await expect(this.nameInput).toBeVisible();
+  }
+
+  /** Поиск по названию (клиентская фильтрация, Enter не нужен) */
+  async search(text: string): Promise<void> {
+    await this.searchInput.click();
+    await this.searchInput.fill(text);
   }
 
   /** Заполнение имени дрила */
@@ -147,19 +143,11 @@ export class DrillPage extends BasePage {
     await this.youtubeUrlInput.fill(url);
   }
 
-  /** Добавление skill mapping через popup */
+  /** Добавить навык в поле Skills («Skills this drill can train»): мультивыбор, список закрывается после выбора */
   async addSkillMapping(skillName: string): Promise<void> {
-    await this.addSkillMappingButton.click();
-    await expect(this.skillMappingPopupTitle).toBeVisible();
-
-    // Выбрать скилл — кликаем на текст навыка
-    const skillText = this.page.getByRole('button', { name: skillName, exact: true });
-    await expect(skillText).toBeVisible();
-    await skillText.click();
-
-    // Сохранить
-    await this.doneButton.click();
-    await expect(this.skillMappingPopup).toBeHidden();
+    await this.skillsSelect.click();
+    await this.page.getByRole('option', { name: skillName, exact: true }).click();
+    await this.page.keyboard.press('Escape');
   }
 
   /** Нажатие кнопки Create/Save */
