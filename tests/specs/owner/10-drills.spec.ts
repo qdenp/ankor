@@ -206,7 +206,7 @@ test.describe('Owner Drill Library Tests', () => {
     // [step 5] очистить поиск и фильтры → вся доступная библиотека, счётчик как в начале
     await drillPage.filterBySkill('All skills');
     await drillPage.searchInput.clear();
-    await expect(drillPage.resultCount.first(), 'The search should be applied before checking absence').toHaveText('(0)', { timeout: TIMEOUTS.long });
+    await expect(drillPage.resultCount.first(), 'The counter should be the same as at the start').toHaveText(`(${total})`, { timeout: TIMEOUTS.long });
   });
 
   /** 71837 Search: по названию находит drill, по несуществующему — «ничего не найдено» (счётчик 0) */
