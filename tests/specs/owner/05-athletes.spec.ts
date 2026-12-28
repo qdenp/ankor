@@ -129,9 +129,11 @@ test.describe('Owner Athlete Import Rows', () => {
   ];
   const failedRowCount = rowDefinitions.filter((row) => row.error).length;
   let failedRows = '';
+  // Атлеты созданы, только когда импорт отработал: до этого деактивировать некого
+  let imported = false;
 
   /** Строка файла ошибок с меткой phone: причина лежит в её последней колонке (в CSV кавычки внутри значения удвоены — возвращаем обычные) */
-  const failedLine = (phone: string): string => (failedRows.split('\n').find((line) => line.includes(phone)) ?? '').replaceAll('""', '"');
+  const failedLine = (phone: string): string => (failedRows.split('\n').find((line) => line.includes(`,${phone},`)) ?? '').replaceAll('""', '"');
 
   test.beforeEach(async ({ loginAs }) => {
     await loginAs('usersOwner');
@@ -139,8 +141,12 @@ test.describe('Owner Athlete Import Rows', () => {
 
   test.afterAll(async ({ browser }, testInfo) => {
     const baseURL = testInfo.project.use.baseURL;
-    await deactivateCreatedUser(browser, baseURL, goodEmail);
-    await deactivateCreatedUser(browser, baseURL, firstAfterDuplicateEmail);
+    if (!imported) return;
+    try {
+      await deactivateCreatedUser(browser, baseURL, goodEmail);
+    } finally {
+      await deactivateCreatedUser(browser, baseURL, firstAfterDuplicateEmail);
+    }
   });
 
   // 74339: Backend не откатывает успешные строки при наличии fail-строк в том же файле
@@ -153,12 +159,13 @@ test.describe('Owner Athlete Import Rows', () => {
     await athletePage.goto();
     await athletePage.chooseImportFile('rows.csv', csv);
     failedRows = await athletePage.importAndReadFailedRows();
+    imported = true;
 
     // [step 1.1] exp сообщение: сколько строк не добавлено (годные не считаются)
     await expect(athletePage.getImportMessage(new RegExp(`^${failedRowCount} athletes couldn.t be added`))).toBeVisible();
 
     // [step 2] exp годные строки сохранены: по метке в имени в списке ровно двое (годная и первая из дубликатов), отклонённых в списке нет
-    await athletePage.importDialog.getByRole('button', { name: 'Cancel' }).click();
+    await athletePage.cancelImport();
     await athletePage.goto();
     await athletePage.search(ROW.first);
     await expect(athletePage.getAthleteRow(goodEmail), 'Valid row should be imported').toBeVisible({ timeout: TIMEOUTS.long });

@@ -133,6 +133,12 @@ export class AthletePage extends BasePage {
     await chooser.setFiles({ name: fileName, mimeType, buffer: Buffer.from(content, 'utf8') });
   }
 
+  /** Закрыть окно импорта кнопкой Cancel */
+  async cancelImport(): Promise<void> {
+    await this.importDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(this.importDialog).toBeHidden();
+  }
+
   /** Сообщение в окне импорта по тексту (ошибка выбранного файла и т. п.) */
   getImportMessage(text: string | RegExp): Locator {
     return this.importDialog.getByText(text);
