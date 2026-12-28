@@ -10,6 +10,12 @@ export class SkillPage extends BasePage {
   readonly newSkillHeading: Locator;
   readonly createSkillButton: Locator;
   readonly searchInput: Locator;
+  /** Счётчик результатов в заголовке: «(103)» — число skills с учётом поиска и фильтра */
+  readonly resultCount: Locator;
+  readonly cards: Locator;
+  /** Содержимое страницы: на экране View значения без отдельных ролей */
+  readonly main: Locator;
+  readonly nextPageButton: Locator;
 
   // Form fields
   readonly nameInput: Locator;
@@ -29,6 +35,11 @@ export class SkillPage extends BasePage {
     this.createSkillButton = page.getByRole('button', { name: /Create.*Skill|New.*Skill/i }).first();
     this.newSkillHeading = page.getByRole('heading', { name: 'New Skill', level: 3 });
     this.searchInput = page.getByRole('textbox', { name: /search.*skill|search.*name/i });
+
+    this.resultCount = page.getByText(/^\(\d+\)$/);
+    this.cards = page.getByRole('article');
+    this.main = page.getByRole('main');
+    this.nextPageButton = page.getByRole('button', { name: 'Go to next page' });
 
     // Form fields
     this.nameInput = page.getByRole('textbox', { name: 'Skill title' });
@@ -98,6 +109,29 @@ export class SkillPage extends BasePage {
   /** Проверка что skill появился в списке (skills — articles, не rows) */
   async waitForSkillVisible(skillName: string): Promise<void> {
     await expect(this.getSkillCard(skillName)).toBeVisible({ timeout: TIMEOUTS.long });
+  }
+
+  /** Выбрать категорию в фильтре списка (после выбора список перезагружается) */
+  async filterByCategory(category: string): Promise<void> {
+    await this.categorySelect.click();
+    await this.page.getByRole('option', { name: category, exact: true }).click();
+  }
+
+  /** Число skills из заголовка списка: «(103)» → 103 */
+  async getResultCount(): Promise<number> {
+    const text = await this.resultCount.first().innerText();
+    return Number(text.replace(/\D/g, ''));
+  }
+
+  /** Кнопка страницы пагинации по номеру (у текущей страницы название «page N», у остальных «Go to page N») */
+  getPageButton(page: number): Locator {
+    return this.page.getByRole('button', { name: new RegExp(`^(Go to )?page ${page}$`) });
+  }
+
+  /** Открыть просмотр skill: View на его карточке */
+  async openDetail(name: string): Promise<void> {
+    await this.getSkillCard(name).getByRole('button', { name: 'View' }).click();
+    await expect(this.page.getByRole('heading', { name })).toBeVisible({ timeout: TIMEOUTS.long });
   }
 
   /** Получить локатор skill карточки */

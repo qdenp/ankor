@@ -1,8 +1,9 @@
 import * as allure from 'allure-js-commons';
 import { test, expect } from '../../fixtures';
 import { DrillPage } from '../../pages/drill-page';
-import { TIMEOUTS } from '../../config';
+import { CREDENTIALS, LIBRARY, TIMEOUTS } from '../../config';
 import { recallEntity, rememberEntity } from '../../helpers/test-data-store';
+import { openSession } from '../../helpers/session';
 
 /**
  * Дрилл создаёт только TC-74151 (удалить дрилл на стенде нельзя): уникальное имя сохраняется сюда,
@@ -116,5 +117,163 @@ test.describe('Owner Drill Tests', () => {
     // [step 2] Видео встроено (iframe YouTube)
     await drillPage.waitForYouTubeIframe();
     await expect(drillPage.youtubeIframe).toBeVisible({ timeout: TIMEOUTS.long });
+  });
+});
+
+/**
+ * Библиотека Drills: просмотр, поиск, фильтры, пагинация. Читает постоянные drills организации библиотеки (LIBRARY, их создаёт bootstrap),
+ * ничего не создаёт — тесты независимы и идут параллельно. Библиотека показывает ещё несколько сотен Public-drills, поэтому свои
+ * записи ищем по имени: поиск «Library» оставляет в списке в основном их, а чужие тесты не влияют на результат.
+ */
+test.describe('Owner Drill Library Tests', () => {
+  const { full, young, older, plain, secondOrg } = LIBRARY.drills;
+
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs('libraryOwner');
+  });
+
+  /**
+   * 71835 View drill: карточка списка и экран View.
+   * РАСХОЖДЕНИЕ(71835): в кейсе на экране View есть Visibility и блок «Skill Mapping»; в приложении Visibility (Organization/Public) показана
+   * только на карточке списка, а блок называется «Skills»; проверяем фактическое.
+   */
+  test('owner views a drill from the library: card and View screen', async ({ page }) => {
+    await allure.allureId('71835');
+    const drillPage = new DrillPage(page);
+    await drillPage.goto();
+
+    // [step 1] карточка: видимость, сегмент, число игроков
+    await drillPage.search(full.name);
+    for (const text of ['Organization', full.segment, '4-12 players']) {
+      await expect(drillPage.getCard(full.name), `Card should show ${text}`).toContainText(text);
+    }
+
+    // [step 2] View: все поля заполнены
+    await drillPage.openDrillDetail(full.name);
+    for (const text of [full.segment, 'Players', '4-12 players', 'Ages', '10-14 years', 'Duration', '15 min', full.description, ...full.skills]) {
+      await expect(drillPage.main, `View should show ${text}`).toContainText(text);
+    }
+
+    // [step 3] drill без необязательных полей: значения по умолчанию
+    await drillPage.goToDrillsList();
+    await drillPage.search(plain.name);
+    await drillPage.openDrillDetail(plain.name);
+    for (const text of ['Any size', 'Any age', 'No description available.', 'No skills assigned.']) {
+      await expect(drillPage.main, `View of a drill without optional fields should show ${text}`).toContainText(text);
+    }
+  });
+
+  /** 71836 Filters: возраст, число игроков, сегмент, навык; сочетание фильтров; очистка. Drill без возраста и размера группы («Any age», «Any size») подходит под любой возраст и размер */
+  test('owner filters the drill library by age, players, segment and skill', async ({ page }) => {
+    await allure.allureId('71836');
+    const drillPage = new DrillPage(page);
+    await drillPage.goto();
+    await expect(drillPage.levelFilter, 'The Level filter is not shown on this screen').toBeHidden();
+    const total = await drillPage.getResultCount();
+    await drillPage.search('Library');
+    await expect(drillPage.getCard(full.name), 'All library drills should be listed before filtering').toBeVisible({ timeout: TIMEOUTS.long });
+
+    // [step 2] возраст 12 → drills, чей диапазон возрастов включает 12 (и без ограничения возраста)
+    await drillPage.ageFilterInput.fill('12');
+    await expect(drillPage.getCard(older.name), 'Age 12 is outside 15-18').toBeHidden({ timeout: TIMEOUTS.long });
+    await expect(drillPage.getCard(full.name), 'Age 12 is inside 10-14').toBeVisible();
+    await expect(drillPage.getCard(plain.name), 'A drill with any age matches').toBeVisible();
+    await expect(drillPage.getCard(young.name), 'Age 12 is outside 6-9').toBeHidden();
+
+    // [step 3] число игроков 5 → drills, чей диапазон игроков включает 5
+    await drillPage.ageFilterInput.clear();
+    await drillPage.playersFilterInput.fill('5');
+    await expect(drillPage.getCard(older.name), 'Five players is outside 10-20').toBeHidden({ timeout: TIMEOUTS.long });
+    await expect(drillPage.getCard(young.name), 'Five players is inside 2-6').toBeVisible();
+    await expect(drillPage.getCard(full.name), 'Five players is inside 4-12').toBeVisible();
+    await expect(drillPage.getCard(plain.name), 'A drill with any size matches').toBeVisible();
+
+    // [step 4] сегмент + возраст → пересечение фильтров
+    await drillPage.playersFilterInput.clear();
+    await drillPage.filterBySegment(young.segment);
+    await expect(drillPage.getCard(full.name), 'Segment Dodging excludes Shooting drills').toBeHidden({ timeout: TIMEOUTS.long });
+    await expect(drillPage.getCard(young.name), 'Segment Dodging includes the Dodging drill').toBeVisible();
+    await drillPage.ageFilterInput.fill('12');
+    await expect(drillPage.getCard(young.name), 'Segment and age together: the Dodging drill is for ages 6-9').toBeHidden({ timeout: TIMEOUTS.long });
+
+    // [step 6] навык: drills, помеченные навыком (Library Skill Shooting — только у Full)
+    await drillPage.ageFilterInput.clear();
+    await drillPage.filterBySegment('All segments');
+    await drillPage.filterBySkill(LIBRARY.skills.shooting.name);
+    await expect(drillPage.getCard(full.name), 'The drill with the skill should be listed').toBeVisible({ timeout: TIMEOUTS.long });
+    await expect(drillPage.getCard(young.name), 'A drill without the skill should not be listed').toBeHidden();
+
+    // [step 5] очистить поиск и фильтры → вся доступная библиотека, счётчик как в начале
+    await drillPage.filterBySkill('All skills');
+    await drillPage.searchInput.clear();
+    await expect.poll(() => drillPage.getResultCount(), { message: 'Clearing filters and search should return the whole library', timeout: TIMEOUTS.long }).toBe(total);
+  });
+
+  /** 71837 Search: по названию находит drill, по несуществующему — «ничего не найдено» (счётчик 0) */
+  test('owner searches the drill library by name', async ({ page }) => {
+    await allure.allureId('71837');
+    const drillPage = new DrillPage(page);
+    await drillPage.goto();
+
+    await drillPage.search(plain.name);
+    await expect(drillPage.getCard(plain.name), 'The searched drill should be found').toBeVisible({ timeout: TIMEOUTS.long });
+
+    await drillPage.search(`NoSuchDrill${Date.now()}`);
+    await expect(drillPage.cards, 'Nothing should be found').toHaveCount(0, { timeout: TIMEOUTS.long });
+    await expect(drillPage.resultCount.first(), 'The counter should show zero').toHaveText('(0)');
+  });
+
+  /** 71838 Pagination: по 12 карточек на страницу; вторая страница другая; на последней — остаток по счётчику */
+  test('owner pages through the drill library', async ({ page }) => {
+    await allure.allureId('71838');
+    const drillPage = new DrillPage(page);
+    await drillPage.goto();
+    const total = await drillPage.getResultCount();
+    const pageSize = 12;
+    const lastPage = Math.ceil(total / pageSize);
+    expect(lastPage, 'The library should have several pages').toBeGreaterThan(1);
+
+    await expect(drillPage.cards, 'The first page is full').toHaveCount(pageSize, { timeout: TIMEOUTS.long });
+    const firstCardOfPage1 = await drillPage.cards.first().innerText();
+
+    await drillPage.nextPageButton.click();
+    await expect(drillPage.cards.first(), 'The second page shows other drills').not.toHaveText(firstCardOfPage1, { timeout: TIMEOUTS.long });
+
+    await drillPage.getPageButton(lastPage).click();
+    await expect(drillPage.cards, 'The last page shows the remainder of the counter').toHaveCount(total - pageSize * (lastPage - 1), { timeout: TIMEOUTS.long });
+  });
+
+  /**
+   * 72682 Drill Library scope: организация видит Public и свои drills и не видит organization-drills другой организации того же вида спорта.
+   * Библиотека (owner Library) и «Second» (owner Second) — две организации Lacrosse, у каждой свой drill.
+   */
+  test('library shows public and own drills but not the drills of another organization', async ({ page, browser, baseURL }) => {
+    await allure.allureId('72682');
+    test.setTimeout(TIMEOUTS.long * 6);
+    const drillPage = new DrillPage(page);
+    const publicCard = drillPage.cards.filter({ hasText: 'Public' }).first();
+
+    // [step 1] пользователь организации Library: свои и Public видны, drill Second — нет
+    await drillPage.goto();
+    await expect(publicCard, 'Public drills should be listed').toBeVisible({ timeout: TIMEOUTS.long });
+    await drillPage.search(plain.name);
+    await expect(drillPage.getCard(plain.name), 'Own drill should be listed').toBeVisible({ timeout: TIMEOUTS.long });
+    await drillPage.search(secondOrg.name);
+    await expect(publicCard, 'The search should be applied before checking absence').toBeVisible({ timeout: TIMEOUTS.long });
+    await expect(drillPage.getCard(secondOrg.name), 'The drill of another organization should not be listed').toBeHidden();
+
+    // [step 2] пользователь организации Second (отдельная сессия): свой виден, drills Library — нет
+    const { context, tab } = await openSession(browser, baseURL, CREDENTIALS.secondOrgOwner);
+    try {
+      const secondPage = new DrillPage(tab);
+      await secondPage.goto();
+      await secondPage.search(secondOrg.name);
+      await expect(secondPage.getCard(secondOrg.name), 'Own drill should be listed').toBeVisible({ timeout: TIMEOUTS.long });
+      await secondPage.search(plain.name);
+      await expect(secondPage.cards.filter({ hasText: 'Public' }).first(), 'The search should be applied before checking absence').toBeVisible({ timeout: TIMEOUTS.long });
+      await expect(secondPage.getCard(plain.name), 'The drill of another organization should not be listed').toBeHidden();
+    } finally {
+      await context.close();
+    }
   });
 });
