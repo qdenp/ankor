@@ -53,3 +53,28 @@ test.describe('Coach Home Page Tests', () => {
     await expect(homePage.organizationControl, 'Coach should not have the organization control').toBeHidden();
   });
 });
+
+/** Чтение: Home тренера ничего не создаёт и не меняет, идёт на любом воркере отдельно от serial-группы. */
+test.describe('Coach Home Quick Actions', () => {
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs('coach');
+  });
+
+  // 72674: [NEW] Coach Home: quick actions set without Add Drill
+  test('coach quick actions are New evaluation, Create Practice plan and Create team without Add Drill', async ({ page }) => {
+    await allure.allureId('72674');
+    const homePage = new HomePage(page);
+
+    // [step 1] Перейти на Home
+    await homePage.goto();
+    await expect(homePage.quickActionsHeading, 'Quick Actions block should be loaded').toBeVisible({ timeout: TIMEOUTS.long });
+
+    // [step 1.1] exp доступны quick actions: New Evaluation, Create Practice Plan, Create Team
+    await expect(homePage.getQuickAction('New evaluation')).toBeVisible();
+    await expect(homePage.getQuickAction('Create Practice plan')).toBeVisible();
+    await expect(homePage.getQuickAction('Create team')).toBeVisible();
+
+    // [step 1.2] exp кнопки Add Drill среди quick actions нет (Coach view-only на drills)
+    await expect(homePage.getQuickAction('Add drill')).toBeHidden();
+  });
+});

@@ -68,3 +68,26 @@ test.describe('Athlete Home Page Tests', () => {
     await expect(page, 'Click should not navigate away from Home').toHaveURL(/\/$/);
   });
 });
+
+/**
+ * 72668 идёт под Athlete организации пользователей: его никто не оценивает, поэтому submitted evaluation у него нет
+ * (атлет основной организации, которого оценивают тесты, не подходит). Чтение, ничего не создаёт.
+ */
+test.describe('Athlete Home Without Evaluations', () => {
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs('usersAthlete');
+  });
+
+  // 72668: No workout shows empty state
+  test('athlete without submitted evaluations sees No Workout for Today', async ({ page }) => {
+    await allure.allureId('72668');
+    const homePage = new HomePage(page);
+
+    // [step 1] Перейти на home page
+    await homePage.goto();
+    await expect(homePage.sessionSummaryHeading, 'Home should be loaded').toBeVisible();
+
+    // [step 1.1] exp показано «No Workout for Today»
+    await expect(homePage.noWorkoutMessage).toBeVisible();
+  });
+});
