@@ -9,9 +9,11 @@ import { ManageUsersPage } from '../pages/manage-users-page';
 import { ScorecardTemplatePage } from '../pages/scorecard-template-page';
 import { EvaluationPage } from '../pages/evaluation-page';
 import { PlanPage } from '../pages/plan-page';
+import { SkillPage } from '../pages/skill-page';
+import { DrillPage } from '../pages/drill-page';
 import { EasyJoinPage } from '../pages/easy-join-page';
 import { SignUpPage } from '../pages/sign-up-page';
-import { CREDENTIALS, ORGANIZATIONS, PEOPLE, PLANS, STAND, TIMEOUTS, sharedTestPassword } from '../config';
+import { CREDENTIALS, LIBRARY, ORGANIZATIONS, PEOPLE, PLANS, STAND, TIMEOUTS, sharedTestPassword } from '../config';
 import { canSignIn } from '../helpers/supabase-auth';
 
 /**
@@ -80,6 +82,38 @@ async function ensureOrganization(browser: Browser, baseURL: string | undefined,
     await context.close();
   }
   await expect.poll(() => canSignIn(owner.email, PASSWORD), { message: `${owner.email} should be able to sign in`, timeout: TIMEOUTS.long }).toBe(true);
+}
+
+/** Создать skill библиотеки, если его нет (под owner организации библиотеки) */
+async function ensureSkill(page: Page, skill: { name: string; category: string; level: string; description: string }): Promise<void> {
+  const skillPage = new SkillPage(page);
+  await skillPage.goto();
+  await skillPage.search(skill.name);
+  if (await appears(skillPage.getSkillCard(skill.name))) return;
+  await skillPage.clickCreateSkill();
+  await skillPage.createSkill(skill);
+  await skillPage.search(skill.name);
+  await expect(skillPage.getSkillCard(skill.name)).toBeVisible({ timeout: TIMEOUTS.long });
+}
+
+/** Создать drill библиотеки, если его нет (под owner организации библиотеки) */
+async function ensureDrill(page: Page, drill: { name: string; segment: string; description?: string; duration?: string; minPlayers?: string; maxPlayers?: string; minAge?: string; maxAge?: string; skills: readonly string[] }): Promise<void> {
+  const drillPage = new DrillPage(page);
+  await drillPage.goto();
+  await drillPage.search(drill.name);
+  if (await appears(drillPage.getCard(drill.name))) return;
+  await drillPage.clickNewDrill();
+  await drillPage.fillName(drill.name);
+  await drillPage.selectSegment(drill.segment);
+  if (drill.description) await drillPage.fillDescription(drill.description);
+  if (drill.duration) await drillPage.fillDuration(drill.duration);
+  if (drill.minPlayers) await drillPage.fillMinPlayers(drill.minPlayers);
+  if (drill.maxPlayers) await drillPage.fillMaxPlayers(drill.maxPlayers);
+  if (drill.minAge) await drillPage.fillMinAge(drill.minAge);
+  if (drill.maxAge) await drillPage.fillMaxAge(drill.maxAge);
+  for (const skill of drill.skills) await drillPage.addSkillMapping(skill);
+  await drillPage.clickCreate();
+  await expect(drillPage.getDetailHeading(drill.name)).toBeVisible({ timeout: TIMEOUTS.long });
 }
 
 /** Создать команду, если её нет (под owner её организации) */
@@ -403,6 +437,15 @@ test.describe('Bootstrap test stand', () => {
     await ensureCoach(page, PEOPLE.notifyAdmin);
     await ensureRole(page, PEOPLE.notifyAdmin, 'Admin');
     await ensureEvaluationTemplate(page);
+  });
+
+  test('organization with the Drills and Skills library data', async ({ page, browser, baseURL }) => {
+    // Кейсы просмотра, поиска, фильтров и пагинации библиотеки читают постоянные записи (LIBRARY): drills и skills не удаляются,
+    // поэтому свой набор лежит в отдельной организации, а тесты создания (09, 10) продолжают копить записи в основной
+    await ensureOrganization(browser, baseURL, PEOPLE.libraryOwner, ORGANIZATIONS.library.name, STAND.teams.library);
+    await signIn(page, PEOPLE.libraryOwner.email, PASSWORD);
+    for (const skill of Object.values(LIBRARY.skills)) await ensureSkill(page, skill);
+    for (const drill of Object.values(LIBRARY.drills)) await ensureDrill(page, drill);
   });
 
   test('permanent join codes: expired and fully used', async ({ page, browser, baseURL }) => {

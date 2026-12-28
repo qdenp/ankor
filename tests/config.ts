@@ -109,6 +109,8 @@ export const PEOPLE = {
   usersJoinedAthlete: person('athlete-joined', 'Joined Code', 'Athlete'),
   /** Коуч организации пользователей для проверки восстановления пароля (70943): тест меняет ему пароль и возвращает прежний */
   forgotPasswordUser: person('forgot-password-users', 'Forgot', 'Password'),
+  /** Owner организации библиотеки: в ней постоянные drills и skills для кейсов просмотра, поиска, фильтров и пагинации (LIBRARY) */
+  libraryOwner: person('owner-library', 'Library Org', 'Owner'),
   /**
    * Owner организации для тестов уведомлений и писем после Submit оценки (16-notifications): Submit неудаляем и копится на
    * каждом прогоне, поэтому отчёты уходят в отдельную организацию и не забивают списки отчётов других тестов
@@ -151,6 +153,8 @@ export const CREDENTIALS = {
   athlete: roleCredentials('athlete'),
   /** Admin основной организации: проект admin (роль Administrator) */
   admin: { email: PEOPLE.admin.email, password: sharedTestPassword() },
+  /** Owner организации библиотеки (см. PEOPLE.libraryOwner) */
+  libraryOwner: { email: PEOPLE.libraryOwner.email, password: sharedTestPassword() },
   /** Отдельный Admin только для теста logout: выход отзывает все сессии аккаунта, у основных ролей они нужны соседним тестам */
   logoutAdmin: { email: PEOPLE.logoutAdmin.email, password: sharedTestPassword() },
   /** Owner организации пользователей: под ним тесты, создающие пользователей (см. PEOPLE.usersOwner) */
@@ -201,6 +205,8 @@ export const STAND = {
     users: 'Autotest Team Users',
     /** Команда организации уведомлений: её единственный атлет получает уведомления после Submit */
     notify: 'Autotest Team Notify',
+    /** Команда организации библиотеки; регистрация организации создаёт её первой */
+    library: 'Autotest Team Library',
     /** Команда постоянных join-кодов (просроченный и исчерпанный) и тестов кодов: коды привязаны к команде, чужие команды не портим */
     joinCodes: 'Autotest Team Join Codes',
   },
@@ -324,6 +330,8 @@ export const ORGANIZATIONS = {
   users: { name: 'Ankor Autotests Users', sport: STAND.sport },
   /** Организация для тестов уведомлений и писем после Submit оценки (owner — PEOPLE.notifyOwner) */
   notifications: { name: 'Ankor Autotests Notifications', sport: STAND.sport },
+  /** Организация с постоянными drills и skills для кейсов просмотра, поиска, фильтров и пагинации библиотеки (owner — PEOPLE.libraryOwner) */
+  library: { name: 'Ankor Autotests Library', sport: STAND.sport },
   /** Вторая организация: в ней же состоят twoOrgsAthlete и twoOrgsParent (членство в двух организациях) */
   second: {
     name: 'Ankor Autotests Second',
@@ -406,4 +414,27 @@ export const EVALUATION = {
   minScore: 1,
   maxScore: 5,
   maxCategoriesBelowThree: 5,
+} as const;
+
+/* ======================== Library (Drills, Skills) ======================== */
+/**
+ * Постоянные записи организации библиотеки (создаёт bootstrap; drills и skills не удаляются, AGENTS §9). Библиотека показывает
+ * ещё Public-записи вида спорта (несколько сотен, их число меняется), поэтому тесты ищут свои записи по имени, а не считают список.
+ * Имена не бывают началом друг друга: поиск и выбор в интерфейсе идут по подстроке.
+ */
+export const LIBRARY = {
+  skills: {
+    shooting: { name: 'Library Skill Shooting', category: 'Shooting', level: 'Beginner', description: 'Library skill with all fields' },
+    dodging: { name: 'Library Skill Dodging', category: 'Dodging', level: 'Intermediate', description: 'Library skill of another category' },
+  },
+  drills: {
+    /** Все поля и два навыка: на экране View все блоки заполнены */
+    full: { name: 'Library Drill Full', segment: 'Shooting', duration: '15', minPlayers: '4', maxPlayers: '12', minAge: '10', maxAge: '14', description: 'Library drill with all fields', skills: ['Library Skill Shooting', 'Library Skill Dodging'] },
+    /** Младший возраст, малые группы, один навык */
+    young: { name: 'Library Drill Young', segment: 'Dodging', duration: '10', minPlayers: '2', maxPlayers: '6', minAge: '6', maxAge: '9', description: 'Library drill for young players', skills: ['Library Skill Dodging'] },
+    /** Старший возраст, большие группы, без навыков */
+    older: { name: 'Library Drill Older', segment: 'Shooting', duration: '20', minPlayers: '10', maxPlayers: '20', minAge: '15', maxAge: '18', description: 'Library drill for older players', skills: [] as string[] },
+    /** Только обязательные поля: Players «Any size», Ages «Any age», описания и навыков нет */
+    plain: { name: 'Library Drill Plain', segment: 'Stickwork', skills: [] as string[] },
+  },
 } as const;
