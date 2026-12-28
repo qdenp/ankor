@@ -184,3 +184,40 @@ test.describe('Coach Plan Duplicate', () => {
     await expect(planPage.getPlanCard(planName), 'Original plan should keep its name').toBeVisible();
   });
 });
+
+/**
+ * Чтение: ничего не создаёт и не меняет, идёт на любом воркере отдельно от serial-группы.
+ */
+test.describe('Coach Plan Search', () => {
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs('coach');
+  });
+
+  // 72618: Search by plan name filters only the active tab
+  test('search by plan name filters only the active tab', async ({ page }) => {
+    await allure.allureId('72618');
+    const ownPlan = PLANS.coachDuplicateSource.name;
+    const invitedPlan = PLANS.coachInvited.name;
+    const planPage = new PlanPage(page);
+
+    // [step 1] Открыть Practice Plans, остаться на My Plans
+    await planPage.goto();
+    await expect(planPage.myPlansTab).toHaveAttribute('aria-selected', 'true');
+
+    // [step 2] Ввести имя плана, который есть только на Invited → exp план не найден на My Plans
+    await planPage.search(invitedPlan);
+    await expect(planPage.noSearchResult, 'The plan of the other tab should not be found').toBeVisible({ timeout: TIMEOUTS.long });
+    await expect(planPage.getPlanCard(invitedPlan)).toBeHidden();
+
+    // [step 3] Ввести имя плана с My Plans → exp план найден
+    await planPage.search(ownPlan);
+    await expect(planPage.getPlanCard(ownPlan)).toBeVisible({ timeout: TIMEOUTS.long });
+
+    // [step 4] Перейти на вкладку Invited
+    await planPage.goToInvited();
+
+    // [step 5] Ввести имя плана с Invited → exp план найден
+    await planPage.search(invitedPlan);
+    await expect(planPage.getPlanCard(invitedPlan)).toBeVisible({ timeout: TIMEOUTS.long });
+  });
+});

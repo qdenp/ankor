@@ -160,3 +160,37 @@ test.describe('Owner Plan Invitation Email', () => {
     }
   });
 });
+
+/**
+ * Чтение: открывает постоянный план стенда, ничего не создаёт и не меняет (отдельно от serial-групп, на любом воркере).
+ */
+test.describe('Owner Plan Row Navigation', () => {
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs('owner');
+  });
+
+  // 72620: Opening own plan row navigates to view screen, not edit
+  test('own plan row click does not open the plan, View opens the view screen with a separate Edit button', async ({ page }) => {
+    await allure.allureId('72620');
+    const planName = PLANS.ownerDuplicateSource.name;
+    const planPage = new PlanPage(page);
+
+    // [step 1] Перейти в Practice Plans > My Plans
+    await planPage.goto();
+    await planPage.search(planName);
+    await expect(planPage.getPlanCard(planName)).toBeVisible({ timeout: TIMEOUTS.long });
+
+    // [step 2] Нажать на строку своего плана (не на кнопку edit)
+    // РАСХОЖДЕНИЕ(72620): клик по строке плана ничего не открывает — view-экран открывает только ссылка View на карточке
+    await planPage.clickPlanRow(planName);
+    await expect(planPage.page, 'The row click should not leave the plans list').toHaveURL(/\/practice-plans$/);
+    await planPage.viewPlan(planName);
+
+    // [step 2.1] exp открылся view-экран плана, а не форма редактирования
+    await expect(planPage.getPlanDetailHeading(planName)).toBeVisible();
+    await expect(planPage.editPlanHeading, 'The form of editing should not be opened').toBeHidden();
+
+    // [step 2.2] exp кнопка edit доступна отдельно на этом экране
+    await expect(planPage.planDetailEditButton).toBeVisible();
+  });
+});
