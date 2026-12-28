@@ -259,8 +259,8 @@
 | 71846 | ⭐ Permission | ✅ | parent/90-permissions.spec.ts |
 | 71889 | ⭐ Permission | ✅ | sysadmin/90-permissions.spec.ts |
 | 72667 | ⭐ Workout drills come from every mapped drill on Primary Development Focus skills, no duplicates | ❌ |  |
-| 72668 | No workout shows empty state | ✅ | athlete/02-homepage.spec.ts — под Athlete организации Users (нет оценок) |
-| 72674 | [NEW] Coach Home: quick actions set without Add Drill | ✅ | coach/02-homepage.spec.ts |
+| 72668 | No workout shows empty state | ✅ | athlete/02-homepage.spec.ts — под Athlete организации Users (нет оценок) — пользователю нужно разобраться в кейсе (решение 2026-12-28): сверить ожидаемое с продуктом |
+| 72674 | [NEW] Coach Home: quick actions set without Add Drill | ✅ | coach/02-homepage.spec.ts — пользователю нужно разобраться в кейсе (решение 2026-12-28): сверить ожидаемое с продуктом |
 | 72679 | ⭐ [NEW] Home page (System Administrator) | ✅ | sysadmin/02-homepage.spec.ts |
 | 73162 | ⭐ Drill/ skill | ❌ |  |
 | 74719 | Permission TO OTHER ORG | ✅ | sysadmin/90-permissions.spec.ts |
