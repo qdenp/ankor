@@ -11,6 +11,17 @@ export class DrillPage extends BasePage {
   readonly heading: Locator;
   readonly newDrillButton: Locator;
   readonly searchInput: Locator;
+  // Фильтры списка: возраст и число игроков — по одному числу; Segment и Skills — те же combobox, что в форме
+  readonly ageFilterInput: Locator;
+  readonly playersFilterInput: Locator;
+  /** Счётчик результатов в заголовке: «(377)» — число drills с учётом поиска и фильтров */
+  readonly resultCount: Locator;
+  readonly cards: Locator;
+  /** Содержимое страницы: на экране View значения Players, Ages, Duration и т. п. идут без отдельных ролей */
+  readonly main: Locator;
+  /** Фильтра Level на экране нет (кейс 71836 это проверяет) */
+  readonly levelFilter: Locator;
+  readonly nextPageButton: Locator;
   readonly createButton: Locator;
 
   // Form fields
@@ -51,6 +62,13 @@ export class DrillPage extends BasePage {
     );
 
     this.searchInput = page.getByRole('textbox', { name: 'Search drills' });
+    this.ageFilterInput = page.getByRole('spinbutton', { name: 'Age', exact: true });
+    this.playersFilterInput = page.getByRole('spinbutton', { name: 'Players', exact: true });
+    this.resultCount = page.getByText(/^\(\d+\)$/);
+    this.cards = page.getByRole('article');
+    this.main = page.getByRole('main');
+    this.levelFilter = page.getByRole('combobox', { name: 'Level' });
+    this.nextPageButton = page.getByRole('button', { name: 'Go to next page' });
 
     // Form fields — duration/players/age are spinbuttons, not textboxes
     this.nameInput = page.getByRole('textbox', { name: 'Drill name' });
@@ -92,6 +110,29 @@ export class DrillPage extends BasePage {
   async search(text: string): Promise<void> {
     await this.searchInput.click();
     await this.searchInput.fill(text);
+  }
+
+  /** Выбрать сегмент в фильтре списка (после выбора список перезагружается) */
+  async filterBySegment(segment: string): Promise<void> {
+    await this.segmentSelect.click();
+    await this.page.getByRole('option', { name: segment, exact: true }).click();
+  }
+
+  /** Выбрать навык в фильтре списка */
+  async filterBySkill(skillName: string): Promise<void> {
+    await this.skillsSelect.click();
+    await this.page.getByRole('option', { name: skillName, exact: true }).click();
+  }
+
+  /** Число drills из заголовка списка: «(377)» → 377 */
+  async getResultCount(): Promise<number> {
+    const text = await this.resultCount.first().innerText();
+    return Number(text.replace(/\D/g, ''));
+  }
+
+  /** Кнопка страницы пагинации по номеру (у текущей страницы название «page N», у остальных «Go to page N») */
+  getPageButton(page: number): Locator {
+    return this.page.getByRole('button', { name: new RegExp(`^(Go to )?page ${page}$`) });
   }
 
   /** Заполнение имени дрила */

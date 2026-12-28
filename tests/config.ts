@@ -155,6 +155,8 @@ export const CREDENTIALS = {
   admin: { email: PEOPLE.admin.email, password: sharedTestPassword() },
   /** Owner организации библиотеки (см. PEOPLE.libraryOwner) */
   libraryOwner: { email: PEOPLE.libraryOwner.email, password: sharedTestPassword() },
+  /** Owner второй организации: под ним drill второй организации читает 72682 (библиотека показывает только Public и свои drills) */
+  secondOrgOwner: { email: PEOPLE.secondOrgOwner.email, password: sharedTestPassword() },
   /** Отдельный Admin только для теста logout: выход отзывает все сессии аккаунта, у основных ролей они нужны соседним тестам */
   logoutAdmin: { email: PEOPLE.logoutAdmin.email, password: sharedTestPassword() },
   /** Owner организации пользователей: под ним тесты, создающие пользователей (см. PEOPLE.usersOwner) */
@@ -435,6 +437,8 @@ export const LIBRARY = {
     /** Старший возраст, большие группы, без навыков */
     older: { name: 'Library Drill Older', segment: 'Shooting', duration: '20', minPlayers: '10', maxPlayers: '20', minAge: '15', maxAge: '18', description: 'Library drill for older players', skills: [] as string[] },
     /** Только обязательные поля: Players «Any size», Ages «Any age», описания и навыков нет */
+    /** Drill второй организации (создаёт owner «Ankor Autotests Second»): 72682 проверяет, что библиотека организации его не показывает */
+    secondOrg: { name: 'Second Org Drill', segment: 'Shooting', description: 'Drill of the second organization', skills: [] as string[] },
     plain: { name: 'Library Drill Plain', segment: 'Stickwork', skills: [] as string[] },
   },
 } as const;

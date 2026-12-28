@@ -445,7 +445,13 @@ test.describe('Bootstrap test stand', () => {
     await ensureOrganization(browser, baseURL, PEOPLE.libraryOwner, ORGANIZATIONS.library.name, STAND.teams.library);
     await signIn(page, PEOPLE.libraryOwner.email, PASSWORD);
     for (const skill of Object.values(LIBRARY.skills)) await ensureSkill(page, skill);
-    for (const drill of Object.values(LIBRARY.drills)) await ensureDrill(page, drill);
+    for (const drill of Object.values(LIBRARY.drills).filter((drill) => drill !== LIBRARY.drills.secondOrg)) await ensureDrill(page, drill);
+  });
+
+  test('drill of the second organization for the library scope test', async ({ page }) => {
+    // 72682: библиотека организации не показывает organization-drills чужой организации того же вида спорта
+    await signIn(page, PEOPLE.secondOrgOwner.email, PASSWORD);
+    await ensureDrill(page, LIBRARY.drills.secondOrg);
   });
 
   test('permanent join codes: expired and fully used', async ({ page, browser, baseURL }) => {

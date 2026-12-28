@@ -28,10 +28,10 @@
 
 | Feature | Кейсов | ✅ | ⏭️ | ❌ |
 |---|---|---|---|---|
-| Ankor - 1 version | 179 | 125 | 3 | 51 |
+| Ankor - 1 version | 179 | 134 | 3 | 42 |
 | 2 version | 52 | 7 | 0 | 45 |
 | (автоматический кейс) | 1 | 1 | 0 | 0 |
-| **Всего** | **232** | **133** | **3** | **96** |
+| **Всего** | **232** | **142** | **3** | **87** |
 | ⭐ Основная регрессия | 90 | 83 | 3 | 4 |
 
 ## Ankor - 1 version
@@ -61,15 +61,15 @@
 | 72059 | Add manual > check email already registrated | ✅ | owner/06-coaches.spec.ts — email уже зарегистрирован («Coach already exists»); у coach создания коучей нет, версия под coach невозможна; роли: owner, admin (06-coaches; у coach нет создания коучей) |
 | 72060 | Пароль валидация | ✅ | owner/06-coaches.spec.ts — пароль короче 8 и несовпадение; aria-invalid, тексты — TODO в тесте; роли: owner, admin (06-coaches; у coach нет создания коучей) |
 
-### Drill (2/8)
+### Drill (7/8)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
-| 71835 | View drill | ❌ |  |
-| 71836 | Filters | ❌ |  |
-| 71837 | Search | ❌ |  |
-| 71838 | Pagination | ❌ |  |
-| 72682 | [NEW] Drill Library scope: only Public + own organization's drills | ❌ |  |
+| 71835 | View drill | ✅⚠️ | owner/10-drills.spec.ts — карточка и View (Library Drill Full/Plain); Visibility на View нет, блок «Skills» вместо «Skill Mapping» (расхождение) |
+| 71836 | Filters | ✅ | owner/10-drills.spec.ts — фильтры возраст, игроки, сегмент, навык, сочетание, очистка; Level нет; организация Library |
+| 71837 | Search | ✅ | owner/10-drills.spec.ts — поиск по названию и по несуществующему (счётчик 0) |
+| 71838 | Pagination | ✅ | owner/10-drills.spec.ts — по 12 на страницу, вторая страница другая, последняя = остаток по счётчику |
+| 72682 | [NEW] Drill Library scope: only Public + own organization's drills | ✅ | owner/10-drills.spec.ts — Library видит Public и свои drills, не видит Second Org Drill; и наоборот (две организации Lacrosse) |
 | 72683 | ⭐ [NEW] Drill detail: play instructional video (YouTube) | ✅ | owner/10-drills.spec.ts |
 | 72684 | ⭐ [NEW] Create/edit drill: fields, role permissions, Visibility rules | ⏭️ | owner/10-drills.spec.ts — пропущен: covers only step 2 (create form fields); role and visibility steps are not implemented |
 | 74151 | ⭐ Create drill | ✅ | owner/10-drills.spec.ts |
@@ -275,14 +275,14 @@
 | 71327 | Edit template | ❌ |  |
 | 71393 | ⭐ Make inactive | ✅ | owner/11-scorecard-templates.spec.ts |
 
-### Skill (1/5)
+### Skill (5/5)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
-| 71785 | view skill lab | ❌ |  |
-| 71832 | Search | ❌ |  |
-| 71833 | Filter | ❌ |  |
-| 71834 | Пагниация | ❌ |  |
+| 71785 | view skill lab | ✅⚠️ | owner/09-skills.spec.ts — карточка и View (Library Skill Shooting); полей Status, Sport id, Created, Updated на View нет, Drill map пуст (расхождение) |
+| 71832 | Search | ✅ | owner/09-skills.spec.ts — поиск по названию и по несуществующему (счётчик 0) |
+| 71833 | Filter | ✅⚠️ | owner/09-skills.spec.ts — фильтр по категории; кнопки Reset filters нет, сброс «All categories» (расхождение) |
+| 71834 | Пагниация | ✅ | owner/09-skills.spec.ts — пагинация: 12 на страницу, последняя = остаток по счётчику |
 | 74217 | ⭐ Create  skill | ✅ | owner/09-skills.spec.ts |
 
 ### Team (4/5)
@@ -392,4 +392,7 @@
 | 71826 | шаг 3: уведомление об оценке видит «оунер» | уведомление получают атлет, родитель и Admin; Owner не получает (оценки отправляли coach, второй owner и Admin) | 2026-12-23, `owner/16-notifications` | разработчикам: так задумано? иначе поправить текст кейса («Admin») |
 | 71427 | у атлета не привязан родитель, пока тот не активирован | у атлета сразу виден email приглашённого родителя (Parent email), аккаунт не активирован | 2026-12-24, `owner/03-signup` | уточнить текст кейса: «не активирован» вместо «не привязан» |
 | 71852 | в форме New Team поле Sport (необязательное): выбрать Soccer → у команды лейбл soccer | в форме организации Lacrosse поля Sport нет, команда создаётся без лейбла спорта | 2026-12-28, `owner/08-teams` (owner и sysadmin) | уточнить: поле Sport нужно показывать, или поправить кейс |
+| 71833 | Reset filters сбрасывает фильтр | кнопки Reset filters нет; фильтр сбрасывается выбором «All categories» | 2026-12-28, `owner/09-skills` | уточнить текст кейса |
+| 71785 | в списке Status, Visibility, Updated; на View — Visibility, Status, Sport id, Created, Updated; Drill map показывает связанные drills | карточка: видимость, категория, уровень; View: название, категория, уровень, описание, Drill map, Media; Drill map у skill, вписанного в drill, пуст («No drills mapped to this skill.») | 2026-12-28, `owner/09-skills` | уточнить текст кейса; разработчикам: должна ли связь drill → skill попадать в Drill map |
+| 71835 | на экране View drill есть Visibility и блок «Skill Mapping» | Visibility (Organization/Public) только на карточке списка; блок называется «Skills» | 2026-12-28, `owner/10-drills` | уточнить текст кейса |
 | 72610 | Coach может править план, куда его только пригласили | расхождение зафиксировано в названии кейса («documented divergence») | автотеста нет (❌) | решить, что считать верным |
