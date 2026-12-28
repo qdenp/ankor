@@ -277,6 +277,8 @@ test.describe('Athlete Plan Row Navigation', () => {
     // РАСХОЖДЕНИЕ(72621): клик по строке плана ничего не открывает — view-экран открывает только ссылка View на карточке
     await planPage.clickPlanRow(planName);
     await expect(planPage.page, 'The row click should not leave the plans list').toHaveURL(/\/practice-plans$/);
+    await expect(planPage.getPlanCard(planName), 'The list should stay in place after the row click').toBeVisible();
+    await expect(planPage.getPlanDetailHeading(planName), 'The plan should not be opened by the row click').toBeHidden();
     await planPage.viewPlan(planName);
 
     // [step 2.1] exp открылся view-экран плана
