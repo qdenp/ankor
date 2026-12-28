@@ -161,6 +161,8 @@ export const CREDENTIALS = {
   logoutAdmin: { email: PEOPLE.logoutAdmin.email, password: sharedTestPassword() },
   /** Owner организации пользователей: под ним тесты, создающие пользователей (см. PEOPLE.usersOwner) */
   usersOwner: { email: PEOPLE.usersOwner.email, password: sharedTestPassword() },
+  /** Athlete организации пользователей: ни одного своего плана (см. PEOPLE.usersAthlete) */
+  usersAthlete: { email: PEOPLE.usersAthlete.email, password: sharedTestPassword() },
   /** Coach организации пользователей (см. PEOPLE.usersCoach) */
   usersCoach: { email: PEOPLE.usersCoach.email, password: sharedTestPassword() },
   /** Owner организации уведомлений (см. PEOPLE.notifyOwner) */

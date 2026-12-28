@@ -28,10 +28,10 @@
 
 | Feature | Кейсов | ✅ | ⏭️ | ❌ |
 |---|---|---|---|---|
-| Ankor - 1 version | 179 | 134 | 3 | 42 |
+| Ankor - 1 version | 179 | 139 | 3 | 37 |
 | 2 version | 52 | 7 | 0 | 45 |
 | (автоматический кейс) | 1 | 1 | 0 | 0 |
-| **Всего** | **232** | **142** | **3** | **87** |
+| **Всего** | **232** | **147** | **3** | **82** |
 | ⭐ Основная регрессия | 90 | 83 | 3 | 4 |
 
 ## Ankor - 1 version
@@ -188,7 +188,7 @@
 | 71426 | ⭐ Activate from signup | ✅ | активация родителя (owner/03-signup) |
 | 71427 | Do not activate parent | ✅⚠️ | owner/03-signup.spec.ts — родитель не активирован; у атлета виден email приглашённого родителя (расхождение с кейсом — раздел «Расхождения») |
 
-### Plan (24/51)
+### Plan (29/51)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
@@ -212,7 +212,7 @@
 | 72600 | ⭐ 025 Create Plan as Administrator / Owner | ✅ | owner/13-plans.spec.ts |
 | 72601 | 019 Reorder drills via drag-and-drop | ❌ |  |
 | 72602 | ⭐ 030 Parent cannot create plan | ✅ | parent/13-plans.spec.ts |
-| 72603 | Prebuilt checkbox visible only for System Administrator on own plan | ❌ |  |
+| 72603 | Prebuilt checkbox visible only for System Administrator on own plan | ✅ | sysadmin/13-plans.spec.ts |
 | 72604 | ⭐ 028 Non-sysadmin roles do not see Prebuilt checkbox | ✅ | owner/13-plans.spec.ts, coach/13-plans.spec.ts, athlete/13-plans.spec.ts — без Admin (нет тестового аккаунта) |
 | 72605 | Prebuilt save blocked when plan contains Organization-scoped drill | ❌ |  |
 | 72606 | Prebuilt plan appears in Prebuilt Plans for organizations of the same sport | ❌ |  |
@@ -227,10 +227,10 @@
 | 72615 | Prebuilt save blocked when plan contains Organization-scoped drill (Edit) | ❌ |  |
 | 72616 | 022 Prebuilt Plans tab visible to Coach | ✅ | coach/13-plans.spec.ts |
 | 72617 | 026 Prebuilt Plans and Org Plans tabs visible to Administrator / Owner / System Administrator | ✅ | sysadmin/13-plans.spec.ts |
-| 72618 | 023 Search by plan name filters only the active tab | ❌ |  |
-| 72619 | 000 Empty tab shows empty state, not another user's plans | ❌ |  |
-| 72620 | 018 Opening own plan row navigates to view screen, not edit | ❌ |  |
-| 72621 | 013 Opening invited plan row navigates to view screen | ❌ |  |
+| 72618 | 023 Search by plan name filters only the active tab | ✅ | coach/13-plans.spec.ts |
+| 72619 | 000 Empty tab shows empty state, not another user's plans | ✅ | athlete/13-plans.spec.ts — под Athlete организации пользователей (нет своих планов) |
+| 72620 | 018 Opening own plan row navigates to view screen, not edit | ✅⚠️ | owner/13-plans.spec.ts |
+| 72621 | 013 Opening invited plan row navigates to view screen | ✅⚠️ | athlete/13-plans.spec.ts |
 | 72622 | ⭐ 002 Athlete and Parent do not see Org Plans tab | ✅ | athlete/13-plans.spec.ts, parent/13-plans.spec.ts |
 | 72623 | ⭐ 015 Coach does not see Org Plans tab | ✅ | coach/13-plans.spec.ts |
 | 72624 | ⭐ 032 Parent does not see Prebuilt Plans tab | ✅ | parent/13-plans.spec.ts |
@@ -396,3 +396,5 @@
 | 71785 | в списке Status, Visibility, Updated; на View — Visibility, Status, Sport id, Created, Updated; Drill map показывает связанные drills | карточка: видимость, категория, уровень; View: название, категория, уровень, описание, Drill map, Media; Drill map у skill, вписанного в drill, пуст («No drills mapped to this skill.») | 2026-12-28, `owner/09-skills` | уточнить текст кейса; разработчикам: должна ли связь drill → skill попадать в Drill map |
 | 71835 | на экране View drill есть Visibility и блок «Skill Mapping» | Visibility (Organization/Public) только на карточке списка; блок называется «Skills» | 2026-12-28, `owner/10-drills` | уточнить текст кейса |
 | 72610 | Coach может править план, куда его только пригласили | расхождение зафиксировано в названии кейса («documented divergence») | автотеста нет (❌) | решить, что считать верным |
+| 72620 | клик по строке своего плана открывает view-экран плана | клик по строке ничего не открывает (URL остаётся /practice-plans); view-экран открывает ссылка View на карточке | 2026-12-28, `owner/13-plans` | уточнить: строка должна быть кликабельной или кейс переписать на View |
+| 72621 | клик по строке invited-плана открывает view-экран | то же: клик по строке ничего не открывает, открывает ссылка View | 2026-12-28, `athlete/13-plans` | как 72620 |

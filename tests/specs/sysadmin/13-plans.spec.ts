@@ -148,3 +148,41 @@ test.describe('Sysadmin Plan Tests', () => {
     await expect(planPage.prebuiltCheckbox, 'Prebuilt checkbox should not be visible on a plan created by another user').toBeHidden();
   });
 });
+
+/**
+ * 72603: чекбокс Make this a Prebuilt Plan — только на собственных планах sysadmin. Ничего не создаёт:
+ * форма нового плана закрывается Cancel, чужой план только открывается на редактирование.
+ */
+test.describe('Sysadmin Prebuilt Checkbox', () => {
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs('sysadmin');
+  });
+
+  test('Prebuilt checkbox is shown on a new plan and not on a plan of another user', async ({ page }) => {
+    await allure.allureId('72603');
+    const orgPage = new OrganizationPage(page);
+    const planPage = new PlanPage(page);
+    const planName = PLANS.athleteInvited.name;
+
+    // [pre] Сисадмин работает в одной организации: открыть организацию owner (Ankor Autotests), где есть чужие планы
+    const orgName = await orgPage.openOrganization(CREDENTIALS.owner.email);
+    await expect(planPage.currentOrganization, 'Sidebar should show the opened organization').toHaveText(orgName);
+
+    // [step 1] Открыть New Plan → exp есть чекбокс Make this a Prebuilt Plan
+    await planPage.goto();
+    await planPage.clickNewPlan();
+    await expect(planPage.prebuiltCheckbox, 'Prebuilt checkbox should be visible on a new plan').toBeVisible();
+    await planPage.cancelButton.click();
+    await expect(planPage.newPlanHeading).toBeHidden();
+
+    // [step 2] Открыть на редактирование план другого пользователя → exp чекбокса нет
+    await planPage.goToOrgPlans();
+    await planPage.search(planName);
+    await expect(planPage.getPlanCard(planName), 'Plan of another user should be listed in Org Plans').toBeVisible({ timeout: TIMEOUTS.long });
+    await planPage.viewPlan(planName);
+    await planPage.editPlanFromDetail();
+    await expect(planPage.editPlanHeading).toBeVisible();
+    await expect(planPage.nameInput).toHaveValue(planName);
+    await expect(planPage.prebuiltCheckbox, 'Prebuilt checkbox should not be visible on a plan created by another user').toBeHidden();
+  });
+});

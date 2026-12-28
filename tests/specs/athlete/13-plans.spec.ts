@@ -252,3 +252,62 @@ test.describe('Athlete Invited Plan Email', () => {
     }
   });
 });
+
+/**
+ * Чтение: ничего не создаёт и не меняет, идёт на любом воркере отдельно от serial-группы.
+ */
+test.describe('Athlete Plan Row Navigation', () => {
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs('athlete');
+  });
+
+  // 72621: Opening invited plan row navigates to view screen
+  test('invited plan row click does not open the plan, View opens the view screen', async ({ page }) => {
+    await allure.allureId('72621');
+    const planName = PLANS.athleteInvited.name;
+    const planPage = new PlanPage(page);
+
+    // [step 1] Зайти атлетом, перейти в Practice Plans > Invited
+    await planPage.goto();
+    await planPage.goToInvited();
+    await planPage.search(planName);
+    await expect(planPage.getPlanCard(planName)).toBeVisible({ timeout: TIMEOUTS.long });
+
+    // [step 2] Нажать на строку invited-плана
+    // РАСХОЖДЕНИЕ(72621): клик по строке плана ничего не открывает — view-экран открывает только ссылка View на карточке
+    await planPage.clickPlanRow(planName);
+    await expect(planPage.page, 'The row click should not leave the plans list').toHaveURL(/\/practice-plans$/);
+    await planPage.viewPlan(planName);
+
+    // [step 2.1] exp открылся view-экран плана
+    await expect(planPage.getPlanDetailHeading(planName)).toBeVisible();
+  });
+});
+
+/**
+ * 72619 идёт под Athlete организации пользователей: у него нет своих планов, а у других пользователей организации
+ * планы есть (Users Invited Plan). Чтение, ничего не создаёт.
+ */
+test.describe('Athlete Plan Empty State', () => {
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs('usersAthlete');
+  });
+
+  // 72619: Empty tab shows empty state, not another user's plans
+  test('empty My Plans shows the empty state without plans of other users', async ({ page }) => {
+    await allure.allureId('72619');
+    const planPage = new PlanPage(page);
+
+    // [step 1] Перейти в Practice Plans, остаться на My Plans
+    await planPage.goto();
+    await expect(planPage.myPlansTab, 'My Plans should be selected by default').toHaveAttribute('aria-selected', 'true');
+
+    // [step 1.1] exp показано пустое состояние
+    await expect(planPage.emptyState).toBeVisible({ timeout: TIMEOUTS.long });
+
+    // [step 1.2] exp планы других юзеров организации не отображаются (план owner есть на вкладке Invited, не в My Plans)
+    await expect(planPage.getPlanCard(PLANS.usersInvited.name)).toBeHidden();
+    await planPage.goToInvited();
+    await expect(planPage.getPlanCard(PLANS.usersInvited.name), 'The plan of the owner exists in the organization').toBeVisible({ timeout: TIMEOUTS.long });
+  });
+});

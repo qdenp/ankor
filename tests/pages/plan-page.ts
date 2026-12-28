@@ -11,6 +11,10 @@ export class PlanPage extends BasePage {
   readonly sidebarLink: Locator;
   readonly newPlanButton: Locator;
   readonly searchInput: Locator;
+  /** Пустой список вкладки */
+  readonly emptyState: Locator;
+  /** Сообщение, когда поиск ничего не нашёл: No plans match "<текст>" */
+  readonly noSearchResult: Locator;
 
   // Tabs
   readonly myPlansTab: Locator;
@@ -69,6 +73,8 @@ export class PlanPage extends BasePage {
     this.sidebarLink = page.getByRole('link', { name: /Plans/i, exact: false });
     this.newPlanButton = page.getByRole('button', { name: /New Plan|New plan/i }).first();
     this.searchInput = page.getByRole('textbox', { name: /search/i });
+    this.emptyState = page.getByText('No plans found.');
+    this.noSearchResult = page.getByText(/^No plans match /);
 
     // Tabs
     this.myPlansTab = page.getByRole('tab', { name: 'My Plans' });
@@ -212,6 +218,11 @@ export class PlanPage extends BasePage {
     const card = this.getPlanCard(name);
     await card.getByRole('link', { name: 'View' }).click();
     await this.waitForLoading();
+  }
+
+  /** Клик по строке (карточке) плана — по названию, не по кнопкам View/Edit/Duplicate */
+  async clickPlanRow(name: string): Promise<void> {
+    await this.getPlanCard(name).getByText(name, { exact: true }).click();
   }
 
   /** Заголовок открытого плана (детали плана): имя плана */
