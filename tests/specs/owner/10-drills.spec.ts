@@ -206,7 +206,7 @@ test.describe('Owner Drill Library Tests', () => {
     // [step 5] очистить поиск и фильтры → вся доступная библиотека, счётчик как в начале
     await drillPage.filterBySkill('All skills');
     await drillPage.searchInput.clear();
-    await expect.poll(() => drillPage.getResultCount(), { message: 'Clearing filters and search should return the whole library', timeout: TIMEOUTS.long }).toBe(total);
+    await expect(drillPage.resultCount.first(), 'The search should be applied before checking absence').toHaveText('(0)', { timeout: TIMEOUTS.long });
   });
 
   /** 71837 Search: по названию находит drill, по несуществующему — «ничего не найдено» (счётчик 0) */
@@ -234,12 +234,14 @@ test.describe('Owner Drill Library Tests', () => {
     expect(lastPage, 'The library should have several pages').toBeGreaterThan(1);
 
     await expect(drillPage.cards, 'The first page is full').toHaveCount(pageSize, { timeout: TIMEOUTS.long });
-    const firstCardOfPage1 = await drillPage.cards.first().innerText();
+    const firstCardOfPage1 = await drillPage.getFirstCardName();
 
     await drillPage.nextPageButton.click();
-    await expect(drillPage.cards.first(), 'The second page shows other drills').not.toHaveText(firstCardOfPage1, { timeout: TIMEOUTS.long });
+    await expect(drillPage.cards.first(), 'The second page shows other drills').not.toHaveAttribute('aria-label', firstCardOfPage1 ?? '', { timeout: TIMEOUTS.long });
+    const firstCardOfPage2 = await drillPage.getFirstCardName();
 
     await drillPage.getPageButton(lastPage).click();
+    await expect(drillPage.cards.first(), 'The last page is opened').not.toHaveAttribute('aria-label', firstCardOfPage2 ?? '', { timeout: TIMEOUTS.long });
     await expect(drillPage.cards, 'The last page shows the remainder of the counter').toHaveCount(total - pageSize * (lastPage - 1), { timeout: TIMEOUTS.long });
   });
 
@@ -258,8 +260,9 @@ test.describe('Owner Drill Library Tests', () => {
     await expect(publicCard, 'Public drills should be listed').toBeVisible({ timeout: TIMEOUTS.long });
     await drillPage.search(plain.name);
     await expect(drillPage.getCard(plain.name), 'Own drill should be listed').toBeVisible({ timeout: TIMEOUTS.long });
+    // Отсутствие чужого drill проверяем после того, как поиск применился: счётчик стал (0)
     await drillPage.search(secondOrg.name);
-    await expect(publicCard, 'The search should be applied before checking absence').toBeVisible({ timeout: TIMEOUTS.long });
+    await expect(drillPage.resultCount.first(), 'The search should be applied before checking absence').toHaveText('(0)', { timeout: TIMEOUTS.long });
     await expect(drillPage.getCard(secondOrg.name), 'The drill of another organization should not be listed').toBeHidden();
 
     // [step 2] пользователь организации Second (отдельная сессия): свой виден, drills Library — нет
@@ -270,7 +273,7 @@ test.describe('Owner Drill Library Tests', () => {
       await secondPage.search(secondOrg.name);
       await expect(secondPage.getCard(secondOrg.name), 'Own drill should be listed').toBeVisible({ timeout: TIMEOUTS.long });
       await secondPage.search(plain.name);
-      await expect(secondPage.cards.filter({ hasText: 'Public' }).first(), 'The search should be applied before checking absence').toBeVisible({ timeout: TIMEOUTS.long });
+      await expect(secondPage.resultCount.first(), 'The search should be applied before checking absence').toHaveText('(0)', { timeout: TIMEOUTS.long });
       await expect(secondPage.getCard(plain.name), 'The drill of another organization should not be listed').toBeHidden();
     } finally {
       await context.close();

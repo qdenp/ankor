@@ -43,7 +43,10 @@ test.describe('Owner Team Tests', () => {
       }
     }
   });
+});
 
+/** Независимые проверки Teams: создают и удаляют свои команды, общие проверки — tests/helpers/team-cases.ts */
+test.describe('Owner Team Checks', () => {
   /** 71852 Create team non lacrose (расхождение — в helper) */
   test('new team form has no sport field', async ({ loginAs, page }) => {
     await allure.allureId('71852');

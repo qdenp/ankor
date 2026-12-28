@@ -144,12 +144,14 @@ test.describe('Owner Skill Library Tests', () => {
     expect(lastPage, 'The library should have several pages').toBeGreaterThan(1);
 
     await expect(skillPage.cards, 'The first page is full').toHaveCount(pageSize, { timeout: TIMEOUTS.long });
-    const firstCardOfPage1 = await skillPage.cards.first().innerText();
+    const firstCardOfPage1 = await skillPage.getFirstCardName();
 
     await skillPage.nextPageButton.click();
-    await expect(skillPage.cards.first(), 'The second page shows other skills').not.toHaveText(firstCardOfPage1, { timeout: TIMEOUTS.long });
+    await expect(skillPage.cards.first(), 'The second page shows other skills').not.toHaveAttribute('aria-label', firstCardOfPage1 ?? '', { timeout: TIMEOUTS.long });
+    const firstCardOfPage2 = await skillPage.getFirstCardName();
 
     await skillPage.getPageButton(lastPage).click();
+    await expect(skillPage.cards.first(), 'The last page is opened').not.toHaveAttribute('aria-label', firstCardOfPage2 ?? '', { timeout: TIMEOUTS.long });
     await expect(skillPage.cards, 'The last page shows the remainder of the counter').toHaveCount(total - pageSize * (lastPage - 1), { timeout: TIMEOUTS.long });
   });
 });
