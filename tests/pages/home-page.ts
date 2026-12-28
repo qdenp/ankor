@@ -18,6 +18,7 @@ export class HomePage extends BasePage {
   // Athlete Home page elements
   readonly welcomeHeading: Locator;
   readonly todayWorkoutHeading: Locator;
+  readonly noWorkoutMessage: Locator;
   readonly sessionSummaryHeading: Locator;
   readonly totalEvaluationsMetric: Locator;
   readonly sharedPlansMetric: Locator;
@@ -31,6 +32,7 @@ export class HomePage extends BasePage {
   readonly athletesMetric: Locator;
   readonly evaluationsMetric: Locator;
   readonly practicePlansMetric: Locator;
+  readonly quickActionsHeading: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -46,6 +48,7 @@ export class HomePage extends BasePage {
     // Athlete Home page elements
     this.welcomeHeading = page.getByRole('heading', { name: /Welcome back/i });
     this.todayWorkoutHeading = page.getByText(/Today.*Workout/, { exact: false });
+    this.noWorkoutMessage = page.getByText('No Workout for Today', { exact: true });
     this.sessionSummaryHeading = page.getByText('Session Summary', { exact: true });
     this.totalEvaluationsMetric = page.getByText('Total Evaluations', { exact: true });
     this.sharedPlansMetric = page.getByText('Shared Plans', { exact: true });
@@ -59,6 +62,12 @@ export class HomePage extends BasePage {
     this.athletesMetric = page.getByRole('heading', { name: 'Athletes', exact: true });
     this.evaluationsMetric = page.getByRole('heading', { name: 'Evaluations', exact: true });
     this.practicePlansMetric = page.getByRole('heading', { name: 'Practice plans', exact: true });
+    this.quickActionsHeading = page.getByText('Quick Actions', { exact: true });
+  }
+
+  /** Быстрое действие на Home (ссылка в блоке Quick Actions) по названию */
+  getQuickAction(name: string): Locator {
+    return this.page.getByRole('link', { name, exact: true });
   }
 
   /** Название карточки статистики (Total Athletes, Shared Plans, …) на Home у Admin/Owner/SysAdmin */

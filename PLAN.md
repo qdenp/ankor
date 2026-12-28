@@ -28,10 +28,10 @@
 
 | Feature | Кейсов | ✅ | ⏭️ | ❌ |
 |---|---|---|---|---|
-| Ankor - 1 version | 179 | 139 | 3 | 37 |
+| Ankor - 1 version | 179 | 141 | 3 | 35 |
 | 2 version | 52 | 7 | 0 | 45 |
 | (автоматический кейс) | 1 | 1 | 0 | 0 |
-| **Всего** | **232** | **147** | **3** | **82** |
+| **Всего** | **232** | **149** | **3** | **80** |
 | ⭐ Основная регрессия | 90 | 83 | 3 | 4 |
 
 ## Ankor - 1 version
@@ -244,7 +244,7 @@
 | 72750 | 030  Create own plan with private drill | ❌ |  |
 | 72783 | Sysy admin create personal plan | ❌ |  |
 
-### Roles (11/16)
+### Roles (13/16)
 
 | Кейс | Название | Статус | Автотест |
 |---|---|---|---|
@@ -259,8 +259,8 @@
 | 71846 | ⭐ Permission | ✅ | parent/90-permissions.spec.ts |
 | 71889 | ⭐ Permission | ✅ | sysadmin/90-permissions.spec.ts |
 | 72667 | ⭐ Workout drills come from every mapped drill on Primary Development Focus skills, no duplicates | ❌ |  |
-| 72668 | No workout shows empty state | ❌ |  |
-| 72674 | [NEW] Coach Home: quick actions set without Add Drill | ❌ |  |
+| 72668 | No workout shows empty state | ✅ | athlete/02-homepage.spec.ts — под Athlete организации Users (нет оценок) |
+| 72674 | [NEW] Coach Home: quick actions set without Add Drill | ✅ | coach/02-homepage.spec.ts |
 | 72679 | ⭐ [NEW] Home page (System Administrator) | ✅ | sysadmin/02-homepage.spec.ts |
 | 73162 | ⭐ Drill/ skill | ❌ |  |
 | 74719 | Permission TO OTHER ORG | ✅ | sysadmin/90-permissions.spec.ts |
