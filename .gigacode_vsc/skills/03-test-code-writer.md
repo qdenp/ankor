@@ -13,7 +13,7 @@
 | Данные стенда: создать → сохранить → деактивировать | `tests/helpers/test-data-store.ts`, `tests/helpers/deactivate-user.ts` |
 
 ## Шаги
-1. **PO** (если нужно): новые локаторы — `readonly`-поля, присвоить в конструкторе; методы-действия ждут результат (`waitForLoading()` после перехода и сохранения). Общий PO — сначала diff и одобрение (AGENTS §2).
+1. **PO** (если нужно): новые локаторы — `readonly`-поля, присвоить в конструкторе; методы-действия ждут результат (`waitForLoading()` после перехода и сохранения). Общий PO — перед PR независимое ревью и смоук (AGENTS §2).
 2. **Спек:** импорт `test, expect` из `../../fixtures`; первая строка теста — `await allure.allureId('<id>')`; `loginAs(role)`; название — поведение без номеров (AGENTS §6). Создаёт данные — по AGENTS §9 (уникальные имена, `+temp-` у email, уборка, `rememberEntity`).
 3. **Проверки до прогона:** `npm run typecheck` и `npm run lint` (локаторы в спеке, `waitForTimeout`, `.catch`, `expect(await …)`, `toBeTruthy`). `--list` не запускать: пишет «skipped» в `allure-results`.
 4. **Прогон локально** (не CI): `npm run test:<роль> -- --grep "<название>"` с `timeout` (AGENTS §0). Сначала убедиться, что новый ассерт **падает**, если проверяемого нет (иначе это ложный PASS).
