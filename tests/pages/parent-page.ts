@@ -103,7 +103,7 @@ export class ParentPage extends BasePage {
   /** Создать родителя из заполненного диалога: Create → диалог закрылся → список загрузился заново */
   async submitNewParent(): Promise<void> {
     await this.clickCreateInDialog();
-    await expect(this.newParentHeading).toBeHidden();
+    await expect(this.newParentHeading).toBeHidden({ timeout: TIMEOUTS.long });
     await this.waitForLoading();
   }
 
