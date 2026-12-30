@@ -273,6 +273,16 @@ export class PlanPage extends BasePage {
     await this.waitForLoading();
   }
 
+  /** Переименовать свой план через Edit → Save (приложение возвращает на список планов) */
+  async renamePlan(name: string, newName: string): Promise<void> {
+    await this.editPlanFromCard(name);
+    await expect(this.editPlanHeading).toBeVisible();
+    await this.nameInput.fill(newName);
+    await this.saveButton.click();
+    await expect(this.editPlanHeading).toBeHidden({ timeout: TIMEOUTS.long });
+    await this.waitForLoading();
+  }
+
   /** Duplicate на карточке конкретного плана */
   getPlanCardDuplicateButton(name: string): Locator {
     return this.getCardDuplicateButton(this.getPlanCard(name));
