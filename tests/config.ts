@@ -362,8 +362,14 @@ export const PLANS = {
    * так назывались копии прежнего исходного плана, и поиск по подстроке находил бы их
    */
   ownerDuplicateSource: { name: 'Owner Origin For Duplicate' },
-  /** План coach, который дублирует coach/13 (72628): свой постоянный план, а не план из хранилища соседней группы (группы идут на разных воркерах) */
-  coachDuplicateSource: { name: 'Coach Duplicate Source Plan' },
+  /**
+   * План coach, который дублирует coach/13 (72628): свой постоянный план, а не план из хранилища соседней группы (группы идут на
+   * разных воркерах). На время теста он переименовывается в уникальное имя и возвращается; имя не входит в «Coach Duplicate
+   * Source Plan (copy)» — так назывались копии прежнего исходного плана
+   */
+  coachDuplicateSource: { name: 'Coach Origin For Duplicate' },
+  /** Свой план coach, который только читает поиск coach/13 (72618): его не дублируют и не переименовывают */
+  coachSearchPlan: { name: 'Coach Search Plan' },
   /** План owner организации пользователей: в него тест 71830 приглашает свежего коуча */
   usersInvited: { name: 'Users Invited Plan', invitee: PEOPLE.usersAthlete.name },
   /**
