@@ -188,11 +188,14 @@ test.describe('Owner Sign Up by Join Code', () => {
 
     try {
       await parentPage.goto();
+      const parentCreatingSince = new Date();
       await parentPage.createParent({ ...parent, confirmPassword: parent.password, relationship: RELATIONSHIP, athleteName: PEOPLE.usersAthlete.name });
       parentCreated = true;
+      // Само создание родителя шлёт ему приглашение (проверено): дожидаемся его, иначе оно, пришедшее с задержкой, попало бы
+      // в проверку «приглашения после регистрации атлета нет»
+      await waitForEmail({ to: parent.email, since: parentCreatingSince, subject: WELCOME_SUBJECT });
 
       code = await createCode(page);
-      const registeredAt = new Date();
       await registerAthlete(browser, baseURL, code, athlete, parent.email);
       registered = true;
 
@@ -202,8 +205,8 @@ test.describe('Owner Sign Up by Join Code', () => {
       await registerAthlete(browser, baseURL, code, marker.athlete, marker.parentEmail);
       markerRegistered = true;
       await waitForEmail({ to: marker.parentEmail, since: markerSince, subject: WELCOME_SUBJECT });
-      const invitations = await findEmails({ to: parent.email, since: registeredAt, subject: WELCOME_SUBJECT });
-      expect(invitations, 'No invitation should be sent to an existing parent').toHaveLength(0);
+      const invitations = await findEmails({ to: parent.email, since: parentCreatingSince, subject: WELCOME_SUBJECT });
+      expect(invitations, 'Only the invitation from creating the parent should exist, none after the athlete registration').toHaveLength(1);
 
       // Атлет привязан к существующему родителю: у атлета тот же email родителя (колонка с числом атлетов в списке родителей обновляется нестабильно)
       const athletePage = new AthletePage(page);
