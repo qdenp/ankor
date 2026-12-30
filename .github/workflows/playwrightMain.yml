@@ -17,6 +17,10 @@ on:
       roles:
         description: 'Роли через пробел: owner sysadmin coach parent athlete admin'
         default: 'owner sysadmin coach parent athlete admin'
+      grep:
+        description: 'Только тесты, чьё название подходит под выражение (playwright --grep); пусто — все тесты выбранных ролей'
+        default: ''
+        required: false
       ALLURE_JOB_RUN_ID:
         description: ALLURE_JOB_RUN_ID service parameter (TestOps). Leave blank.
         required: false
@@ -79,6 +83,7 @@ jobs:
           set -u
           args=()
           for role in $ROLES; do args+=("--project=$role"); done
+          if [ -n "$GREP" ]; then args+=("--grep" "$GREP"); fi
           if npx playwright test "${args[@]}" --reporter=list,allure-playwright > e2e.log 2>&1; then
             echo "PASS  $ROLES"; status=0
           else
@@ -92,6 +97,7 @@ jobs:
       - name: Run tests (results → Allure TestOps)
         env:
           ROLES: ${{ github.event.inputs.roles }}
+          GREP: ${{ github.event.inputs.grep }}
         run: |
           rm -rf allure-results
           if [ -n "$ALLURE_TOKEN" ]; then
