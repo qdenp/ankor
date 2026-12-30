@@ -109,22 +109,40 @@ test.describe('Owner Plan Duplicate', () => {
   test('duplicate creates a copy named with (copy) suffix and keeps the original name', async ({ page }) => {
     await allure.allureId('72628');
     const planName = PLANS.ownerDuplicateSource.name;
+    // Поиск идёт по подстроке: копии «<имя> (copy)» прошлых прогонов (неудаляемые, их список растёт) вытеснили бы
+    // исходный план с первой страницы. Поэтому на время теста исходный план получает уникальное имя, а копия — «<уникальное> (copy)»;
+    // постоянное имя возвращается в finally, и по нему находится только исходный план
+    const uniqueName = `${planName} ${Date.now()}`;
     const planPage = new PlanPage(page);
+    let renamed = false;
 
-    // [step 1] Перейти в Practice Plans > My Plans
-    await planPage.goto();
-    await planPage.search(planName);
-    await expect(planPage.getPlanCard(planName)).toBeVisible({ timeout: TIMEOUTS.long });
+    try {
+      // [step 1] Перейти в Practice Plans > My Plans
+      await planPage.goto();
+      await planPage.search(planName);
+      await expect(planPage.getPlanCard(planName)).toBeVisible({ timeout: TIMEOUTS.long });
+      await planPage.renamePlan(planName, uniqueName);
+      renamed = true;
+      await planPage.search(uniqueName);
+      await expect(planPage.getPlanCard(uniqueName)).toBeVisible({ timeout: TIMEOUTS.long });
 
-    // [step 2] Нажать Duplicate на плане → exp создана копия «<имя> (copy)» (приложение открывает её Edit)
-    const copyPath = await planPage.duplicatePlanFromCard(planName);
-    await expect(planPage.nameInput).toHaveValue(`${planName} (copy)`);
+      // [step 2] Нажать Duplicate на плане → exp создана копия «<имя> (copy)» (приложение открывает её Edit)
+      const copyPath = await planPage.duplicatePlanFromCard(uniqueName);
+      await expect(planPage.nameInput).toHaveValue(`${uniqueName} (copy)`);
 
-    // [step 3] Проверить оригинальный план → exp копия в списке, имя оригинала не изменилось
-    await planPage.goto();
-    await planPage.search(planName);
-    await expect(planPage.getPlanCardByPath(copyPath), 'New copy should be in My Plans').toBeVisible({ timeout: TIMEOUTS.long });
-    await expect(planPage.getPlanCard(planName), 'Original plan should keep its name').toBeVisible();
+      // [step 3] Проверить оригинальный план → exp копия в списке, имя оригинала не изменилось
+      await planPage.goto();
+      await planPage.search(uniqueName);
+      await expect(planPage.getPlanCardByPath(copyPath), 'New copy should be in My Plans').toBeVisible({ timeout: TIMEOUTS.long });
+      await expect(planPage.getPlanCard(uniqueName), 'Original plan should keep its name').toBeVisible();
+    } finally {
+      if (renamed) {
+        await planPage.goto();
+        await planPage.search(uniqueName);
+        await expect(planPage.getPlanCard(uniqueName)).toBeVisible({ timeout: TIMEOUTS.long });
+        await planPage.renamePlan(uniqueName, planName);
+      }
+    }
   });
 });
 
@@ -172,7 +190,8 @@ test.describe('Owner Plan Row Navigation', () => {
   // 72620: Opening own plan row navigates to view screen, not edit
   test('own plan row click does not open the plan, View opens the view screen with a separate Edit button', async ({ page }) => {
     await allure.allureId('72620');
-    const planName = PLANS.ownerDuplicateSource.name;
+    // План, который никто не дублирует и не правит: копии «<имя> (copy)» попадали бы в тот же поиск по подстроке
+    const planName = PLANS.coachInvited.name;
     const planPage = new PlanPage(page);
 
     // [step 1] Перейти в Practice Plans > My Plans
