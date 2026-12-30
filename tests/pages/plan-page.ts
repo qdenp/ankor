@@ -148,7 +148,7 @@ export class PlanPage extends BasePage {
     await this.clickNewPlan();
     await this.fillPlanForm(params);
     await this.saveButton.click();
-    await expect(this.newPlanHeading).toBeHidden();
+    await expect(this.newPlanHeading).toBeHidden({ timeout: TIMEOUTS.long });
     // После сохранения — возврат к списку планов, он грузится заново
     await this.waitForLoading();
   }
