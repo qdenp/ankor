@@ -384,6 +384,7 @@ test.describe('Bootstrap test stand', () => {
   test('plan of the coach for the duplicate test', async ({ page }) => {
     await signIn(page, PEOPLE.coach.email, PASSWORD);
     await ensurePlan(page, PLANS.coachDuplicateSource.name);
+    await ensurePlan(page, PLANS.coachSearchPlan.name);
   });
 
   test('Prebuilt plan of the sysadmin', async ({ page }) => {
